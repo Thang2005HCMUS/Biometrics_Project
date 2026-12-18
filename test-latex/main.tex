@@ -1,59 +1,207 @@
-\documentclass[12pt,a4paper]{article}
+\documentclass[11pt,a4paper]{report}
 
-\usepackage[utf8]{inputenc}
 \usepackage[T5]{fontenc}
-\usepackage[vietnamese]{babel}
-\usepackage{amsmath,amssymb}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese,english]{babel}
+
+%% ── Layout ───────────────────────────────────────────────────────────────────
+\usepackage[top=2.5cm, bottom=2.5cm, left=3cm, right=2.5cm]{geometry}
+
+
+
+%% ── Math ─────────────────────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+%% ── Graphics & Tables ────────────────────────────────────────────────────────
+\usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{geometry}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{tabularx}
+
+%% ── TikZ ─────────────────────────────────────────────────────────────────────
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit,
+                backgrounds, calc, decorations.pathreplacing, matrix}
+
+%% ── Algorithms ───────────────────────────────────────────────────────────────
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+
+%% ── Hyperlinks ───────────────────────────────────────────────────────────────
 \usepackage{hyperref}
+\hypersetup{
+  colorlinks = true,
+  linkcolor  = blue!60!black,
+  urlcolor   = blue!70!black,
+  citecolor  = green!40!black,
+}
 
-\geometry{margin=2.5cm}
+%% ── Custom colours ───────────────────────────────────────────────────────────
+\definecolor{hdrblue}{RGB}{0,70,140}
+\definecolor{rowgray}{RGB}{242,242,242}
+\definecolor{formulabg}{RGB}{248,248,255}
+\definecolor{notegreen}{RGB}{0,110,60}
 
-\title{Thử nghiệm Build LaTeX qua GitHub Actions}
-\author{Biometrics Project}
-\date{\today}
+%% ── Section styling ──────────────────────────────────────────────────────────
+\usepackage{titlesec}
+\titleformat{\section}
+  {\large\bfseries\color{hdrblue}}
+  {\thesection.}{0.5em}{}[\vspace{-2pt}\color{hdrblue}\titlerule\vspace{2pt}]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{hdrblue!85}}
+  {\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries}
+  {\thesubsubsection.}{0.5em}{}
 
+%% ── Header / Footer ──────────────────────────────────────────────────────────
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Nhận dạng – Đồ án môn học}}
+\fancyhead[R]{\small\textit{Chương 11: Face Detection}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+%% ── Misc ─────────────────────────────────────────────────────────────────────
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small, labelfont=bf, labelsep=period}
+\usepackage{mdframed}
+
+%% ── Math convenience ─────────────────────────────────────────────────────────
+\newcommand{\II}{\mathit{II}}
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\vw}{\mathbf{w}}
+\newcommand{\sign}{\operatorname{sign}}
+
+%% ── Highlighted box ──────────────────────────────────────────────────────────
+\newmdenv[
+  backgroundcolor=formulabg,
+  linecolor=hdrblue!60,
+  linewidth=1pt,
+  roundcorner=4pt,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=6pt,
+  innerbottommargin=6pt,
+]{keybox}
+% Disable indentation on new paragraphs
+% \setlength{\parindent}{0.5in}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.4em}
+
+\definecolor{tabhead}{RGB}{44, 62, 105}
+\definecolor{down}{RGB}{180, 0, 0}
+\newcommand{\dw}[1]{\textcolor{down}{#1}}
+\newcommand{\nc}[1]{#1}
+
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+% Line spacing 1.5
+\renewcommand{\baselinestretch}{1.5}
+
+% Optional: graphic path
+% \graphicspath{PATH_TO_GRAPHIC_FOLDER}
+
+% To use Times font family, uncomment this row
+% \usepackage{mathptmx}
+
+% To use roman section / subsection, uncomment these rows
+% \renewcommand{\thesection}{\Roman{section}}
+% \renewcommand{\thesubsection}{\thesection.\Roman{subsection}}
+
+\newcommand{\coursename}{Nhận dạng}
+\newcommand{\reportname}{Báo cáo Lab Final}
+\newcommand{\reporttitle}{Face Detection - \\ Handbook of Face Recognition \\ Face Recognition - FRoundation}
+
+\newcommand{\studentname}{
+        Nguyễn Nhật Minh - 23122010 \\
+        Bùi Anh Quân - 23122017 \\
+        Nguyễn Xuân Quang - 23122047 \\
+        Đoàn Quang Thắng - 23122051 \\
+}
+\newcommand{\teachername}{
+        PGS. TS. Lê Hoàng Thái \\
+        Thầy Nguyễn Thanh Tình \\
+
+}
+
+% Header
+\lhead{\reporttitle}
+\rhead{
+Trường Đại học KHTN - ĐHQG HCM\\
+\coursename
+}
+
+% ============ DOCUMENT ============
 \begin{document}
 
-\maketitle
+\pagenumbering{roman}
+\input{content/title.tex}
 
-\begin{abstract}
-Đây là tài liệu LaTeX mẫu dùng để kiểm tra pipeline CI/CD tự động biên dịch ra PDF trên GitHub Actions mà không cần cài đặt TeX Live trên máy cá nhân.
-\end{abstract}
+\tableofcontents
+\pagebreak
+\listoftables
+\pagebreak
+\listoffigures
+\pagebreak
 
-\section{Giới thiệu}
-Tài liệu này kiểm tra các thành phần cơ bản:
-\begin{itemize}
-    \item Hỗ trợ tiếng Việt với \texttt{T5} và \texttt{babel}.
-    \item Công thức toán học với \texttt{amsmath}.
-    \item Bảng biểu với \texttt{booktabs}.
-\end{itemize}
 
-\section{Công thức toán học}
-Khoảng cách Euclidean giữa hai vector đặc trưng sinh trắc học $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$ được tính theo công thức:
-\begin{equation}
-    d(\mathbf{u}, \mathbf{v}) = \sqrt{\sum_{i=1}^{d} (u_i - v_i)^2}
-\end{equation}
+\section*{Bảng thuật ngữ Anh - Việt}
 
-Độ tương đồng Cosine:
-\begin{equation}
-    \text{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\| \, \|\mathbf{v}\|}
-\end{equation}
+\begin{table}[H]
+\centering
+\caption{Bảng thuật ngữ Anh - Việt}
+\label{tab:glossary}
+\begin{tabular}{ll}
+\toprule
+\textbf{Thuật ngữ tiếng Anh} & \textbf{Thuật ngữ tiếng Việt} \\
+\midrule
+Face detection & Phát hiện khuôn mặt \\
+Face recognition & Nhận diện khuôn mặt \\
+batch & lô \\
 
-\section{Bảng kết quả mẫu}
-\begin{table}[h]
-    \centering
-    \caption{So sánh mô hình thử nghiệm}
-    \begin{tabular}{lcc}
-        \toprule
-        \textbf{Mô hình} & \textbf{EER (\%)} & \textbf{Accuracy (\%)} \\
-        \midrule
-        Baseline         & 4.20              & 95.80                  \\
-        Proposed         & 1.35              & 98.65                  \\
-        \bottomrule
-    \end{tabular}
-    \label{tab:results}
+\bottomrule
+\end{tabular}
 \end{table}
 
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\nocite{*}
+\input{content/Chap0}
+\input{content/Chap1}
+\input{content/Chap2}
+\input{content/Chap3}
+\input{content/Chapfinal}
+\newpage
+% References
+\chapter*{Phụ lục}
+\section*{Mã nguồn}
+Source code: \href{https://github.com/Thang2005HCMUS/Final_PR/tree/Thang}{Github}
+
+Video demo: \href{https://drive.google.com/file/d/1qJVbzHl450HJJdUQX4Bbb4VwA3H1_hKo/view?usp=sharing}{Drive}
+
+
+
+% Appendix
+\appendix
+
+% Appendix
+% \appendix
+% Add \cleardoublepage to move appendices to next page.
+\input{ref/ref}
 \end{document}
