@@ -1,0 +1,239 @@
+\chapter{Bài báo SOTA - FRoundation}
+
+\section{Tổng quan \& Động lực nghiên cứu}
+\subsection{Bối cảnh nghiên cứu}
+Trong những năm gần đây, các \textbf{Foundation Models (FMs) thị giác} như DINOv2, CLIP, SAM đã chứng minh khả năng tổng quát hóa đa nhiệm vượt trội nhờ được huấn luyện tự giám sát hoặc bán giám sát trên các tập dữ liệu quy mô hàng trăm triệu ảnh, đa dạng về ngữ cảnh và phân bố. Kiến trúc chủ đạo của nhóm mô hình này là \textbf{Vision Transformer (ViT)}, vốn chứng minh được khả năng học biểu diễn phân cấp mạnh mẽ và thích nghi linh hoạt với nhiều tác vụ downstream thông qua zero-shot hoặc few-shot learning. Trong lĩnh vực sinh trắc học, đặc biệt là \textbf{Nhận dạng khuôn mặt (Face Recognition - FR)}, việc thu thập và duy trì tập dữ liệu huấn luyện quy mô lớn ngày càng trở nên tốn kém và rủi ro về mặt pháp lý do các rào cản pháp lý (GDPR, yêu cầu đồng thuận rõ ràng), đạo đức (quyền riêng tư, sử dụng dữ liệu công khai), và kỹ thuật (chi phí làm sạch, gán nhãn, cân bằng phân phối). Do đó, FMs nổi lên như một hướng tiếp cận tiềm năng: tận dụng tri thức tiền huấn luyện đa miền để giảm sự phụ thuộc vào dữ liệu chuyên biệt, đồng thời rút ngắn chu kỳ phát triển mô hình FR thực tế.
+
+\subsection{Khoảng trống nghiên cứu \& Vấn đề cốt lõi}
+Mặc dù FMs đã được áp dụng thành công trong phân đoạn ảnh, ước lượng độ sâu, chẩn đoán y tế và hiện tượng học thực vật, \textbf{khả năng áp dụng trực tiếp của chúng cho FR vẫn chưa được khảo sát hệ thống}. Phần lớn nghiên cứu FR hiện đại vẫn tuân thủ pipeline truyền thống: huấn luyện từ đầu (from scratch) các kiến trúc ResNet hoặc ViT trên tập dữ liệu lớn (MS1MV2, WebFace4M) kết hợp với các hàm mất mát margin-penalty (ArcFace, CosFace, MagFace, AdaFace). Các công trình này đạt hiệu năng cao nhưng đánh đổi bằng chi phí tính toán lớn và giả định ngầm về khả năng tiếp cận dữ liệu thật quy mô hàng triệu ảnh. Bài báo đặt ra câu hỏi nền tảng:
+\begin{quote}
+\textit{Liệu các foundation models có thực sự "sẵn sàng" cho nhận dạng khuôn mặt, hay chúng chỉ dừng lại ở khả năng trích xuất đặc trưng tổng quát mà thiếu tính phân biệt đặc thù cho FR?}
+\end{quote}
+
+\subsection{Thách thức thực tiễn \& Động lực nghiên cứu}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Rào cản dữ liệu \& Pháp lý:} Các bộ dữ liệu FR phổ biến (CASIA-WebFace, MS-Celeb-1M, WebFace260M) chủ yếu được thu thập từ internet, gây tranh cãi về tính hợp pháp và đạo đức. Xu hướng siết chặt quy định bảo mật khiến việc xây dựng tập dữ liệu mới ngày càng khó khăn.
+    \item \textbf{Chi phí tính toán cao:} Huấn luyện ViT/ResNet từ đầu cho FR đòi hỏi hàng chục đến hàng trăm GPU-hours, không khả thi cho các nhóm nghiên cứu nhỏ hoặc triển khai thực tế có nguồn lực hạn chế.
+    \item \textbf{Thiên kiến nhân khẩu học:} Phân phối chủng tộc trong dữ liệu FR hiện tại mất cân bằng nghiêm trọng (đa số là Caucasian), dẫn đến mô hình có độ lệch cao, thể hiện qua chỉ số SER (Skewed Error Ratio) và STD (Standard Deviation) lớn trên tập đánh giá RFW.
+    \item \textbf{Tiềm năng chưa khai phá của dữ liệu tổng hợp:} Synthetic data (IDiff-Face, SFace2, DCFace, ID$^3$) nổi lên như giải pháp thay thế bảo mật, nhưng hiệu quả khi kết hợp với FMs cho FR chưa được định lượng bài bản.
+    \item \textbf{Động lực chính:} Tận dụng tri thức tiền huấn luyện của FMs để phát triển giải pháp FR \textbf{hiệu quả, tiết kiệm compute, ít phụ thuộc vào dữ liệu thật}, đồng thời đánh giá toàn diện cả về hiệu năng nhận dạng lẫn mức độ thiên kiến nhân khẩu học.
+\end{itemize}
+
+\subsection{Mục tiêu \& Câu hỏi nghiên cứu}
+Bài báo đề xuất khung \textbf{FRoundation} nhằm trả lời 5 câu hỏi nghiên cứu trọng tâm: \cite{chettaoui2024froundation}
+\begin{enumerate}[leftmargin=*]
+    \item FMs ở trạng thái gốc (pre-trained, zero-shot) có đủ khả năng trích xuất đặc trưng khuôn mặt phân biệt được không?
+    \item Chiến lược thích nghi nào (cụ thể là LoRA/rsLoRA) giúp chuyển đổi FMs sang FR hiệu quả nhất về mặt tham số, bộ nhớ và thời gian huấn luyện?
+    \item Hiệu năng của FMs tinh chỉnh so với mô hình huấn luyện từ đầu thay đổi thế nào theo quy mô dữ liệu (từ 1K ID đến 85K ID)?
+    \item Dữ liệu tổng hợp có thể thay thế dữ liệu thật để tinh chỉnh FMs cho FR mà vẫn duy trì hoặc cải thiện hiệu năng không?
+    \item FMs có làm gia tăng hay giảm thiểu thiên kiến chủng tộc so với mô hình FR truyền thống, và yếu tố nào (quy mô dữ liệu, kiến trúc, nguồn dữ liệu) ảnh hưởng đến xu hướng này?
+\end{enumerate}
+
+\subsection{Đóng góp chính của bài báo}
+\begin{itemize}[leftmargin=*]
+    \item Là công trình \textbf{đầu tiên} khảo sát hệ thống khả năng áp dụng FMs thị giác (DINOv2, CLIP) cho tác vụ FR, bao gồm cả đánh giá zero-shot và fine-tuning.
+    \item Đề xuất pipeline tinh chỉnh dựa trên \textbf{LoRA/rsLoRA}, chỉ cập nhật $\sim0.5\text{--}1.3\%$ tham số, không gây trễ suy luận sau khi merge trọng số, và giảm $\sim43\%$ thời gian huấn luyện so với from scratch ($40$ vs $70$ GPU-hours trên MS1MV2 với 8$\times$A100).
+    \item Chứng minh thực nghiệm rõ ràng: FMs tinh chỉnh \textbf{vượt trội khi dữ liệu hạn chế} (1K--10K ID), nhưng khi dữ liệu lớn (MS1MV2/WebFace4M), mô hình huấn luyện từ đầu bắt đầu cạnh tranh hoặc nhỉnh hơn $\rightarrow$ đưa ra khuyến nghị chiến lược huấn luyện theo quy mô dữ liệu.
+    \item Mở rộng đánh giá sang \textbf{dữ liệu tổng hợp}, chứng minh fine-tuning FMs trên IDiff-Face/SFace2 cho kết quả tốt hơn cả mô hình gốc lẫn mô hình huấn luyện từ đầu trên cùng dữ liệu, mở hướng FR bảo mật.
+    \item Phân tích \textbf{thiên kiến nhân khẩu học} chi tiết trên RFW, chỉ ra xu hướng bias cao hơn ở FMs tinh chỉnh trên tập nhỏ, đồng thời nhấn mạnh vai trò của cân bằng dữ liệu, kiến trúc lớn (ViT-L) và nguồn dữ liệu trong giảm thiểu SER/STD.
+    \item Công bố mã nguồn, trọng số mô hình và giao thức đánh giá chéo nghiêm ngặt, tạo tiền đề cho hướng nghiên cứu \textbf{foundation-based biometrics}.
+\end{itemize}
+
+\section{Phương pháp đề xuất (FRoundation)}
+\subsection{Kiến trúc nền tảng \& Lựa chọn mô hình}
+Bài báo lựa chọn hai foundation models thị giác tiêu biểu làm backbone: \textbf{DINOv2} và \textbf{CLIP}. 
+\begin{itemize}[leftmargin=*]
+    \item \textbf{DINOv2} là mô hình tự giám sát (self-supervised) được huấn luyện trên tập LVD-142M thông qua khung student-teacher, kết hợp hàm mất mát DINO (mức ảnh) và iBOT (mức patch). Cơ chế này cho phép mô hình học biểu diễn đa tỷ lệ mà không cần nhãn, đồng thời tránh sụp đổ biểu diễn (representation collapse) nhờ cơ chế distillation và masking patch.
+    \item \textbf{CLIP} là mô hình đa phương thức học đối chiếu (contrastive) từ cặp ảnh--văn bản, tối ưu hóa độ tương đồng cosine giữa đặc trưng ảnh và text embedding. Trong ngữ cảnh FR, bài báo chỉ sử dụng image encoder của CLIP, loại bỏ text branch, nhằm trích xuất đặc trưng khuôn mặt thuần túy mà không phụ thuộc vào ngữ nghĩa ngôn ngữ.
+\end{itemize}
+Cả hai mô hình đều dựa trên \textbf{Vision Transformer (ViT)}, cho phép tận dụng cơ chế self-attention để nắm bắt phụ thuộc dài hạn và cấu trúc cục bộ của khuôn mặt, đồng thời tương thích tự nhiên với các kỹ thuật thích nghi tham số hiện đại.
+
+\subsection{Cơ chế thích nghi tham số hiệu quả (LoRA \& rsLoRA)}
+Thay vì tinh chỉnh toàn bộ tham số (full fine-tuning) -- vốn tốn kém VRAM, dễ gây quên tri thức tiền huấn luyện (catastrophic forgetting) và overfitting trên tập dữ liệu nhỏ -- bài báo áp dụng \textbf{Low-Rank Adaptation (LoRA)}. Giả sử trọng số gốc của một lớp tuyến tính là $W_0 \in \mathbb{R}^{d \times k}$, LoRA xấp xỉ ma trận cập nhật $\Delta W$ bằng tích của hai ma trận hạng thấp $B \in \mathbb{R}^{d \times r}$ và $A \in \mathbb{R}^{r \times k}$ với $r \ll \min(d,k)$, sao cho:
+\[
+W = W_0 + \Delta W = W_0 + BA.
+\]
+Trong quá trình huấn luyện, $W_0$ được đóng băng, chỉ $A$ và $B$ nhận gradient. Điều này giảm số tham số huấn luyện xuống còn $0.5\text{--}1.3\%$, đồng thời cho phép \textbf{hợp nhất trọng số sau huấn luyện} ($W \leftarrow W_0 + BA$) để loại bỏ hoàn toàn độ trễ suy luận và overhead bộ nhớ.
+
+Tuy nhiên, hệ số scaling $\alpha/r$ trong LoRA gốc gây hiện tượng \textbf{sụp đổ gradient} khi $r$ tăng, khiến rank lớn không cải thiện hiệu năng. Bài báo áp dụng cơ chế scaling của rsLoRA [33] ($\alpha/\sqrt{r}$) để ổn định chuẩn gradient, cho phép khai thác rank cao hơn để đánh đổi compute lấy hiệu năng mà không mất ổn định quá trình tối ưu.
+
+\subsection{Tích hợp vào pipeline nhận dạng khuôn mặt}
+LoRA được chèn có chọn lọc vào các phép chiếu \textbf{query ($W_q$)} và \textbf{value ($W_v$)} trong khối Multi-Head Self-Attention (MSA) của ViT, bỏ qua key ($W_k$), output ($W_o$) và các khối MLP. Lựa chọn này dựa trên bằng chứng thực nghiệm rằng $q$ và $v$ đóng vai trò then chốt trong việc điều hướng sự chú ý và tổng hợp thông tin ngữ cảnh, trong khi việc bỏ qua MLP giúp tối ưu hiệu quả tham số. Với mỗi head $i$, phép tính được mở rộng thành:
+\[
+Q_i = W_{q}^{(i)}x + B_{q}^{(i)}A_{q}^{(i)}x, \quad 
+K_i = W_{k}^{(i)}x, \quad 
+V_i = W_{v}^{(i)}x + B_{v}^{(i)}A_{v}^{(i)}x.
+\]
+Đầu vào là ảnh khuôn mặt đã căn chỉnh, được chia thành các patch không chồng lấn, chiếu tuyến tính thành embedding, cộng với positional embedding và token \texttt{[CLS]}. Token \texttt{[CLS]} ở tầng transformer cuối cùng được trích xuất làm vector đặc trưng khuôn mặt (face embedding), tuân thủ chuẩn biểu diễn của ViT và tương thích với các giao thức so khớp cosine trong FR.
+
+\subsection{Hàm mất mát \& Chiến lược tối ưu hóa}
+Để chuyển đổi biểu diễn tổng quát của FMs sang không gian phân biệt đặc thù cho FR, bài báo mở rộng kiến trúc bằng một lớp phân loại (classification head) và tối ưu hóa bằng \textbf{CosFace loss} -- một biến thể margin-penalty softmax tiêu chuẩn trong FR. CosFace áp dụng margin cộng tính trực tiếp lên góc cosine giữa đặc trưng và trọng số lớp, đẩy các mẫu cùng lớp lại gần nhau và tách biệt các lớp khác nhau trong không gian siêu cầu. Tham số được thiết lập theo chuẩn lĩnh vực: margin $m=0.3$, scale $s=64$.
+
+Bộ tối ưu \textbf{AdamW} được sử dụng với weight decay $0.05$, learning rate khởi tạo $10^{-4}$ điều chỉnh theo cosine scheduler, batch size 512. Chiến lược này đảm bảo hội tụ ổn định trong khi vẫn bảo toàn tri thức nền tảng của FMs, đồng thời tránh hiện tượng gradient explosion thường gặp khi fine-tuning ViT trên tập dữ liệu mất cân bằng.
+
+\subsection{Phân tích kỹ thuật \& Lợi thế thiết kế}
+Thiết kế FRoundation đạt được sự cân bằng tối ưu giữa ba yếu tố then chốt:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Hiệu quả tham số \& Bộ nhớ:} LoRA chỉ thêm $\sim0.3\text{--}1.5$M tham số tùy kiến trúc (tương đương $0.5\text{--}1.3\%$), giảm đáng kể VRAM và cho phép tinh chỉnh trên GPU tầm trung mà không cần parallel training phức tạp.
+    \item \textbf{Không phát sinh thêm độ trễ suy luận (Zero Inference Overhead):} Việc merge trọng số $W_0 + BA$ sau huấn luyện khôi phục kiến trúc gốc, đảm bảo throughput và độ trễ suy luận tương đương mô hình huấn luyện từ đầu, phù hợp cho triển khai thực tế.
+    \item \textbf{Tương thích pipeline FR chuẩn:} Giữ nguyên tiền xử lý ảnh (resize $224\times224$), augmentation (RandAugment + horizontal flip), và giao thức đánh giá cross-validation, giúp kết quả có thể so sánh trực tiếp với SOTA. Phương pháp cũng tránh được overfitting thường gặp khi fine-tuning toàn bộ ViT trên tập dữ liệu nhỏ, nhờ ràng buộc hạng thấp và đóng băng backbone.
+\end{enumerate}
+
+\section{Thiết kế thực nghiệm \& Giao thức đánh giá}
+\subsection{Tập dữ liệu kiểm tra \& Giao thức đánh giá}
+Bài báo thiết lập một hệ thống benchmark đa tầng, bao quát nhiều kịch bản thực tế và thách thức đặc thù của nhận dạng khuôn mặt:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Benchmark quy mô nhỏ \& điều kiện khó:} LFW (unconstrained), CFP-FP (frontal--profile), AgeDB30 (cross-age), CALFW (cross-age), CPLFW (cross-pose). Kết quả được báo cáo dưới dạng \textbf{verification accuracy (\%)} tuân thủ giao thức chính thức của từng tập dữ liệu.
+    \item \textbf{Benchmark quy mô lớn \& thực địa:} IJB-B và IJB-C, sử dụng giao thức \textbf{1:1 mixed verification}. Hiệu năng được báo cáo dưới dạng \textbf{True Acceptance Rate (TAR)} tại các ngưỡng \textbf{False Acceptance Rate (FAR) = $10^{-3}, 10^{-4}, 10^{-5}$}, phản ánh khả năng vận hành trong điều kiện an ninh nghiêm ngặt.
+    \item \textbf{Đánh giá thiên kiến nhân khẩu học:} Racial Face in the Wild (RFW), chia thành 4 nhóm: Caucasian, Asian, Indian, African. Bài báo báo cáo accuracy trung bình, độ lệch chuẩn (STD) và Skewed Error Ratio (SER) để định lượng mức độ chênh lệch hiệu năng giữa các nhóm chủng tộc.
+    \item \textbf{Giao thức cross-validation:} Tất cả thí nghiệm tuân thủ thiết lập cross-validation nghiêm ngặt, đảm bảo \textbf{không chồng lấn định danh (ID)} giữa tập huấn luyện/tinh chỉnh và tập kiểm tra, đồng nhất với tiêu chuẩn SOTA trong lĩnh vực FR.
+\end{itemize}
+
+\subsection{Tập dữ liệu huấn luyện \& Tinh chỉnh}
+Để khảo sát ảnh hưởng của quy mô dữ liệu lên hiệu năng thích nghi, bài báo sử dụng ba nhóm dữ liệu chính:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dữ liệu thật quy mô biến thiên:} CASIA-WebFace (0.5M ảnh, 10K ID), MS1MV2 (5.8M ảnh, 85K ID), WebFace4M (4M ảnh, 200K ID).
+    \item \textbf{Dữ liệu tổng hợp (Synthetic):} IDiff-Face (diffusion-based) và SFace2 (GAN-based). Cấu hình thí nghiệm cố định ở \textbf{10K ID, 50 ảnh/ID} để đánh giá khả năng thay thế dữ liệu thật trong bối cảnh bảo mật.
+    \item \textbf{Tiền xử lý ảnh:} Tất cả ảnh được căn chỉnh bằng MTCNN (5 landmark), crop về $112\times112$, sau đó resize lên $224\times224$ để tương thích với độ phân giải đầu vào gốc của DINOv2 và CLIP.
+    \item \textbf{Khảo sát chiều rộng \& chiều sâu dữ liệu:} Bài báo thiết kế thí nghiệm ablation theo số lượng ID (1K, 2.5K, 5K, 7.5K, 10K) và so sánh ảnh hưởng của số lượng ảnh/ID thông qua hai biến thể 2.5K (163,945 ảnh) và 2.5K(S) (289,228 ảnh, chọn các ID có nhiều ảnh nhất).
+\end{itemize}
+
+\subsection{Kiến trúc mô hình \& Cấu hình so sánh}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{DINOv2:} Phát hành 4 biến thể ViT: S (22M), B (86M), L (0.3B), G (1.1B). Patch size cố định 14, khác biệt ở embedding dimension (384$\rightarrow$1536) và số attention heads (6$\rightarrow$24).
+    \item \textbf{CLIP:} Cung cấp ViT-B/16, ViT-B/32 (86M) và ViT-L/14, ViT-L/14@336 (0.3B). Biến thể @336 được huấn luyện thêm 1 epoch ở độ phân giải cao hơn để tăng hiệu năng.
+    \item \textbf{Lựa chọn thực nghiệm:} Do ràng buộc phần cứng và thời gian, các thí nghiệm chi tiết tập trung vào \textbf{DINOv2 ViT-S} và \textbf{CLIP ViT-B/16}. So sánh quy mô lớn sử dụng \textbf{ViT-L} của cả hai mô hình để đảm bảo tính công bằng.
+    \item \textbf{Baseline đối chứng:} Huấn luyện từ đầu (from scratch) các kiến trúc ViT-S và ViT-L trên cùng tập dữ liệu, sử dụng cùng pipeline tiền xử lý và hàm mất mát, nhằm cô lập ảnh hưởng của tiền huấn luyện foundation.
+\end{itemize}
+
+\subsection{Siêu tham số huấn luyện \& Chiến lược tối ưu}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Hàm mất mát:} CosFace với margin $m=0.3$ và scale $s=64$, tuân thủ thiết lập chuẩn trong FR hiện đại.
+    \item \textbf{Bộ tối ưu:} AdamW (weight decay $0.05$), learning rate khởi tạo $10^{-4}$, điều chỉnh theo \textbf{cosine scheduler}. Batch size cố định 512.
+    \item \textbf{Số epoch:} 40 epoch cho CASIA-WebFace, 30 epoch cho MS1MV2 và WebFace4M.
+    \item \textbf{Data Augmentation:} RandAugment ($N=4, M=16$) kết hợp lật ngang, giúp tăng tính robust với biến đổi tư thế, ánh sáng và nhiễu nền.
+    \item \textbf{Cấu hình LoRA:} Rank $r=16$, áp dụng độc lập cho các phép chiếu $q$ và $v$ trong mọi transformer block. Trọng số LoRA được hợp nhất (merge) vào backbone sau khi huấn luyện để loại bỏ overhead suy luận.
+    \item \textbf{Giám sát hội tụ:} Sau mỗi epoch, mô hình được đánh giá nhanh trên tập validation nhỏ để theo dõi trạng thái hội tụ và phát hiện overfitting sớm.
+\end{itemize}
+
+\subsection{Đánh giá chi phí tính toán \& Hiệu quả triển khai}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Bộ nhớ \& Độ trễ suy luận:} Mỗi tham số chiếm 4 byte (FP32). Trên GPU Quadro RTX 6000, độ trễ xử lý 1 ảnh của DINOv2 ViT-S là 6.99ms, tăng lên 9.86ms khi gắn LoRA trong quá trình huấn luyện. ViT-L tăng từ 13.61ms lên 19.50ms. Sau khi merge trọng số, độ trễ trở về mức gốc, \textbf{không phát sinh chi phí suy luận thực tế}.
+    \item \textbf{Overhead tham số:} LoRA chỉ bổ sung 0.3M--1.5M tham số tùy kiến trúc, tương đương $0.5\text{--}1.3\%$ tổng tham số, cho phép tinh chỉnh trên GPU bộ nhớ hạn chế.
+    \item \textbf{Thời gian huấn luyện:} Trên cụm 8$\times$Nvidia A100 SXM4 40GB, tinh chỉnh DINOv2 ViT-L với LoRA trên MS1MV2 tốn \textbf{$\sim$40 GPU-hours}, trong khi huấn luyện ViT-L từ đầu tốn \textbf{$\sim$70 GPU-hours} (giảm $\sim$43\% thời gian).
+\end{itemize}
+
+\subsection{Phương pháp đo lường thiên kiến \& Lưu ý thực nghiệm}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Chỉ số định lượng bias:} 
+    \[
+    \text{STD} = \sqrt{\frac{1}{G}\sum_{g=1}^G (\text{Acc}_g - \overline{\text{Acc}})^2}, \quad 
+    \text{SER} = \frac{\max_g \text{Error}_g}{\min_g \text{Error}_g}, \quad \text{với } \text{Error}_g = 1 - \text{Acc}_g.
+    \]
+    STD càng gần 0 và SER tiến về 1 biểu thị phân bố lỗi công bằng.
+    \item \textbf{Độ nhạy của SER:} Khi accuracy tổng thể cao, SER trở nên cực kỳ nhạy với chênh lệch nhỏ giữa các nhóm. Do đó, mô hình huấn luyện trên tập lớn thường có SER cao hơn dù STD thấp hơn, phản ánh đặc tính toán học của chỉ số hơn là suy giảm công bằng thực tế.
+    \item \textbf{Caveat quan trọng:} Tập MS1MV2 \textbf{có chồng lấn định danh với RFW}. Do đó, đánh giá RFW trên mô hình huấn luyện MS1MV2 không tuân thủ cross-validation tuyệt đối, giải thích hiệu năng cao hơn $\sim$4\% so với WebFace4M. Bài báo minh bạch hóa hạn chế này để tránh diễn giải sai lệch về khả năng tổng quát hóa chéo.
+\end{itemize}
+
+\section{Kết quả thực nghiệm \& Thảo luận}
+\subsection{Hiệu năng ở trạng thái tiền huấn luyện gốc (Feature Extraction) \& Giới hạn của FMs gốc}
+Bài báo tiến hành đánh giá trực tiếp DINOv2 và CLIP ở trạng thái tiền huấn luyện (không tinh chỉnh) để kiểm chứng giả thuyết: \textit{liệu biểu diễn đa miền của FMs có đủ tính phân biệt cho nhận dạng khuôn mặt?} Kết quả cho thấy:
+\begin{itemize}[leftmargin=*]
+    \item CLIP vượt trội hơn DINOv2 trên hầu hết benchmark. Nguyên nhân được chỉ ra rõ ràng: tập LVD-142M dùng cho DINOv2 đã áp dụng bước hậu kỳ \textbf{làm mờ khuôn mặt} để tuân thủ quy định bảo mật, làm suy giảm đáng kể đặc trưng nhận dạng định danh.
+    \item Trên tập điều kiện dễ (LFW), CLIP ViT-L/14@336 đạt $\sim96.30\%$, nhưng hiệu năng \textbf{sụt giảm nghiêm trọng} trên các tập thách thức: AgeDB30 ($\sim79.80\%$), CALFW ($\sim81.83\%$), IJB-B/C (TAR@FAR=$10^{-4}$ lần lượt $\sim44.69\%$ và $25.23\%$).
+    \item \textbf{Kết luận:} Biểu diễn tổng quát của FMs chưa được tối ưu cho đặc trưng định danh; đặc biệt, DINOv2 bị suy giảm hiệu năng rõ rệt do cơ chế làm mờ khuôn mặt trong dataset tiền huấn luyện. Chúng \textbf{chưa sẵn sàng cho FR} ở trạng thái chưa tinh chỉnh.
+\end{itemize}
+
+\subsection{Tinh chỉnh tham số hiệu quả \& Hiệu quả dữ liệu}
+Áp dụng LoRA/rsLoRA để tinh chỉnh trên các tập con của CASIA-WebFace (1K--10K ID) cho thấy bước nhảy vọt về hiệu năng và khả năng thích nghi nhanh:
+\begin{itemize}[leftmargin=*]
+    \item DINOv2 ViT-S tăng từ $64.70\%$ lên $\mathbf{87.10\%}$ accuracy trung bình chỉ với \textbf{1K ID}; CLIP ViT-B đạt $\mathbf{90.75\%}$. So với baseline ViT-S huấn luyện từ đầu ($69.96\%$ trên cùng 1K ID), FMs tinh chỉnh vượt trội rõ rệt, chứng minh khả năng chuyển giao tri thức đa miền sang miền chuyên biệt.
+    \item Khảo sát \textbf{chiều rộng} (số ID) và \textbf{chiều sâu} (số ảnh/ID) dữ liệu: tăng cả hai yếu tố đều cải thiện hiệu năng hội tụ. Biến thể 2.5K(S) (chọn ID có nhiều ảnh nhất, 289,228 ảnh) cho kết quả cao hơn 2.5K ngẫu nhiên (163,945 ảnh), nhấn mạnh vai trò của đa dạng nội tại định danh trong việc học biểu diễn robust.
+    \item Khoảng cách hiệu năng giữa FMs tinh chỉnh và baseline thu hẹp dần khi số lượng ID tăng, phản ánh quy luật: \textit{tri thức tiền huấn luyện bù đắp thiếu hụt dữ liệu, nhưng khi dữ liệu đủ lớn, học từ đầu bắt đầu cạnh tranh}.
+\end{itemize}
+
+\subsection{Mở rộng quy mô dữ liệu \& So sánh chi phí tính toán}
+Khi mở rộng sang MS1MV2 (5.8M ảnh, 85K ID) và WebFace4M (4M ảnh, 200K ID), bài báo rút ra các quan sát then chốt:
+\begin{itemize}[leftmargin=*]
+    \item Với kiến trúc nhỏ (ViT-S/ViT-B), mô hình huấn luyện từ đầu bắt đầu \textbf{cạnh tranh hoặc nhỉnh hơn} FMs tinh chỉnh trên cả benchmark nhỏ và IJB-B/C. Với kiến trúc lớn (ViT-L), FMs tinh chỉnh vẫn duy trì lợi thế nhẹ hoặc tương đương.
+    \item \textbf{Chi phí tính toán:} Tinh chỉnh DINOv2 ViT-L trên MS1MV2 tốn $\sim\mathbf{40}$ GPU-hours, trong khi huấn luyện từ đầu \textit{trên cùng kiến trúc ViT-L} tốn $\sim\mathbf{70}$ GPU-hours (trên cụm 8$\times$A100 SXM4 40GB), tương đương giảm $\sim43\%$ thời gian. LoRA chỉ thêm $0.5\text{--}1.3\%$ tham số, không phát sinh độ trễ suy luận sau khi merge trọng số.
+    \item So với SOTA truyền thống (ArcFace, CosFace, AdaFace trên ResNet-100), FRoundation đạt hiệu năng tiệm cận mà \textbf{không yêu cầu giả định về dữ liệu quy mô cực lớn}, mở hướng FR tiết kiệm tài nguyên và khả thi cho nhóm nghiên cứu hạn chế compute.
+\end{itemize}
+
+\subsection{Khai thác dữ liệu tổng hợp cho FR bảo mật}
+Bài báo khảo sát tiềm năng của synthetic data trong bối cảnh GDPR và hạn chế thu thập dữ liệu thật:
+\begin{itemize}[leftmargin=*]
+    \item Tinh chỉnh FMs trên IDiff-Face (diffusion-based) và SFace2 (GAN-based) với cấu hình cố định 10K ID $\times$ 50 ảnh/ID. Kết quả: FMs tinh chỉnh \textbf{vượt trội cả mô hình gốc lẫn baseline huấn luyện từ đầu} trên cùng dữ liệu tổng hợp.
+    \item IDiff-Face consistently outperforms SFace2 trên mọi benchmark, phản ánh ưu thế của mô hình khuếch tán trong việc bảo toàn đặc trưng định danh, đa dạng hóa biến đổi ngoại hình và giảm mode collapse.
+    \item Kiến trúc lớn (ViT-L) hưởng lợi rõ rệt từ tinh chỉnh trên dữ liệu tổng hợp, trong khi baseline ViT-L dễ overfit do thiếu tri thức tiền huấn luyện. Khuyến nghị: kết hợp FMs + synthetic data là hướng đi khả thi cho FR tuân thủ bảo mật, đặc biệt khi khai thác thêm các bộ dữ liệu mới như DCFace hoặc ID$^3$.
+\end{itemize}
+
+\subsection{Đánh giá thiên kiến nhân khẩu học \& Phân tích chỉ số công bằng}
+Đánh giá trên RFW (Caucasian, Asian, Indian, African) cho thấy thiên kiến hệ thống và các đặc tính định lượng quan trọng:
+\begin{itemize}[leftmargin=*]
+    \item Tất cả mô hình đạt accuracy cao nhất ở nhóm Caucasian, thấp hơn ở Asian, Indian, African. Nguyên nhân: phân bố chủng tộc lệch trong tập huấn luyện gốc (CASIA-WebFace: 84.5\% Caucasian, MS-Celeb-1M: 76.3\%), cùng độ nhạy của mô hình với màu da và kiểu tóc.
+    \item FMs tinh chỉnh trên tập nhỏ có \textbf{STD \& SER cao hơn} baseline từ đầu, cho thấy thiên kiến gia tăng khi dữ liệu tinh chỉnh mất cân bằng. Thiên kiến giảm khi dùng tập lớn (MS1MV2/WebFace4M) hoặc kiến trúc ViT-L.
+    \item \textbf{Phân tích chỉ số SER:} $\text{SER} = \frac{\max_g \text{Error}_g}{\min_g \text{Error}_g}$. Khi accuracy tổng thể cao (lỗi nhỏ), SER cực kỳ nhạy với chênh lệch nhỏ giữa các nhóm. Do đó, mô hình huấn luyện trên tập lớn thường có SER cao hơn dù STD thấp hơn, phản ánh \textit{đặc tính toán học của chỉ số} hơn là suy giảm công bằng thực tế.
+    \item \textbf{Caveat phương pháp luận:} MS1MV2 \textbf{có chồng lấn định danh với RFW}, vi phạm cross-validation tuyệt đối. Điều này giải thích hiệu năng RFW của MS1MV2 cao hơn WebFace4M $\sim4\%$, cần thận trọng khi diễn giải khả năng tổng quát hóa chéo.
+\end{itemize}
+
+\subsection{Tổng hợp thảo luận \& Khuyến nghị chiến lược}
+Từ hệ thống thực nghiệm đa chiều, bài báo rút ra khung khuyến nghị chiến lược cho nghiên cứu và triển khai FR:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Dữ liệu hạn chế (<10K ID):} Ưu tiên fine-tuning FMs bằng LoRA. Hiệu năng vượt trội, chi phí compute thấp, tránh overfitting so với from scratch.
+    \item \textbf{Dữ liệu quy mô lớn (>50K ID):} Huấn luyện từ đầu hoặc fine-tuning đều khả thi. Fine-tuning vẫn tiết kiệm $\sim40\%$ thời gian và không đánh đổi hiệu năng đáng kể.
+    \item \textbf{Bối cảnh bảo mật/GDPR:} Kết hợp FMs + synthetic data (ưu tiên diffusion-based). Giải pháp thay thế khả thi, duy trì hiệu năng nhận dạng mà không phụ thuộc dữ liệu thật.
+    \item \textbf{Giảm thiểu thiên kiến:} Cần tích hợp cơ chế debiasing chủ động (adversarial training, dynamic re-weighting, hoặc margin điều chỉnh theo nhóm nhân khẩu học) thay vì chỉ dựa vào mở rộng dữ liệu.
+\end{enumerate}
+Kết quả thực nghiệm khẳng định: FMs không phải giải pháp ``mì ăn liền'' cho FR, nhưng khi được thích nghi đúng chiến lược, chúng trở thành nền tảng linh hoạt, tiết kiệm tài nguyên và mở đường cho sinh trắc học thế hệ mới trong điều kiện ràng buộc dữ liệu thực tế.
+
+\section{Đánh giá và nhận định}
+\subsection{Ưu điểm nổi bật}
+\begin{itemize}
+    \item \textbf{Hiệu quả xuất sắc trong điều kiện thiếu dữ liệu:} Điểm sáng lớn nhất của FRoundation là khả năng tận dụng tri thức đã được học từ trước của các mô hình nền tảng. Khi chỉ có một lượng dữ liệu rất nhỏ (ví dụ: 1.000 danh tính), DINOv2 ViT-S được tinh chỉnh đạt độ chính xác trung bình 87.10\%, vượt xa mức 69.96\% của mô hình cùng kiến trúc nhưng được huấn luyện từ đầu.
+    
+    \item \textbf{Tối ưu hóa chi phí tính toán:} Việc sử dụng kỹ thuật Low-Rank Adaptation (LoRA) giúp quá trình tinh chỉnh diễn ra nhanh chóng và tiết kiệm bộ nhớ. LoRA chỉ thêm vào một lượng tham số cực nhỏ (chỉ từ 0.51\% đến 1.32\% tổng số tham số có thể huấn luyện tùy kiến trúc). Điều này giúp giảm đáng kể thời gian huấn luyện, ví dụ chỉ mất khoảng 40 giờ GPU để tinh chỉnh DINOv2 bằng LoRA so với 70 giờ GPU để huấn luyện ViT-L từ đầu.
+    
+    \item \textbf{Tương thích cao với dữ liệu tổng hợp:} Phương pháp này hoạt động rất tốt khi được tinh chỉnh bằng dữ liệu sinh ra bởi AI (như IDiff-Face hay SFace2), đem lại hiệu suất cao hơn so với cả mô hình huấn luyện từ đầu trên cùng tập dữ liệu. Điều này mở ra hướng đi giải quyết triệt để vấn đề rào cản pháp lý và quyền riêng tư khi thu thập dữ liệu khuôn mặt.
+\end{itemize}
+
+\subsection{Hạn chế \& Thách thức mở}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Phạm vi thích nghi hẹp:} Chỉ khảo sát LoRA/rsLoRA, chưa so sánh đối chứng với các kỹ thuật PEFT khác (AdaptFormer, VPT, Prompt Tuning) hoặc full fine-tuning có kiểm soát gradient.
+    \item \textbf{So sánh SOTA gián tiếp \& Caveat cross-validation:} Bảng so sánh với SOTA truyền thống sử dụng ResNet-100, gây lệch kiến trúc so với ViT. Đồng thời, chồng lấn định danh giữa MS1MV2 và RFW làm giảm độ nghiêm ngặt của giao thức cross-validation ở kịch bản dữ liệu lớn, đòi hỏi thận trọng khi diễn giải khả năng tổng quát hóa chéo.
+    \item \textbf{Hiệu suất Zero-shot kém:} Dù được gọi là mô hình "nền tảng", chúng vẫn không thể sử dụng ngay lập tức (out-of-the-box) cho bài toán nhận diện khuôn mặt. Hiệu suất của chúng giảm mạnh trên các tập dữ liệu đánh giá khó.
+    
+    \item \textbf{Sự thua thiệt khi có tập dữ liệu khổng lồ:} Khi được tiếp cận với các tập dữ liệu huấn luyện lớn (như MS1MV2 hay WebFace4M), các mô hình huấn luyện từ đầu lại đạt kết quả cạnh tranh hoặc thậm chí vượt trội hơn so với mô hình nền tảng được tinh chỉnh. Phương pháp FRoundation dường như chạm đến "ngưỡng" giới hạn nhanh hơn.
+    
+    \item \textbf{Chất lượng dữ liệu gốc :} DINOv2 hoạt động kém hơn CLIP trong các thử nghiệm một phần là do tập dữ liệu huấn luyện gốc của DINOv2 (LVD-142M) đã trải qua bước tiền xử lý làm mờ khuôn mặt để bảo vệ quyền riêng tư. Điều này cho thấy sự phụ thuộc lớn vào đặc tính của dữ liệu pre-train.
+    
+    \item \textbf{Gia tăng sự thiên vị nhân khẩu học:} Mặc dù tinh chỉnh giúp tăng độ chính xác tổng thể, bài báo ghi nhận rằng các mô hình nền tảng tinh chỉnh thể hiện độ lệch cao hơn một chút so với mô hình huấn luyện từ đầu trong một số thiết lập. Tất cả các mô hình đều hoạt động tốt nhất trên khuôn mặt người da trắng, phản ánh sự mất cân bằng trong dữ liệu.
+\end{itemize}
+
+\subsection{Góc nhìn cá nhân về tính hiệu quả hoặc tính thực tiễn của phương pháp }
+Bên cạnh các ưu điểm về mặt kỹ thuật, phương pháp này mang tính thực tiễn cực kỳ cao, đặc biệt đối với các doanh nghiệp, startup hoặc viện nghiên cứu vừa và nhỏ.
+
+\begin{itemize}
+    \item \textbf{Tính tiên phong:} Bài báo mang lại giá trị học thuật rất cao khi là một trong nghiên cứu đầu tiên dám đặt câu hỏi và thực nghiệm việc đưa các mô hình nền tảng (Foundation Models) sang một miền cực kỳ đặc thù là nhận diện khuôn mặt. Thay vì đi theo lối mòn tối ưu hóa các hàm mất mát trên mạng CNN như phần lớn các nghiên cứu hiện tại, hướng tiếp cận này mở ra một không gian khám phá hoàn toàn mới, tạo tiền đề tốt cho các nhóm nghiên cứu học thuật phát triển các đề tài mới.
+    
+    \item \textbf{Độ khả thi về mặt rào cản gia nhập:} Phương pháp này gỡ bỏ "nút thắt cổ chai" lớn nhất trong nghiên cứu AI: dữ liệu và sức mạnh tính toán. Khả năng tận dụng tri thức từ dữ liệu nhỏ giúp phương pháp này cực kỳ thân thiện và mang tính khả thi cao đối với các phòng thí nghiệm đại học, sinh viên nghiên cứu, hoặc các dự án khởi nghiệp không có đủ ngân sách để thuê hệ thống máy chủ GPU khổng lồ.
+    
+    \item \textbf{Giải quyết triệt để rủi ro pháp lý và đạo đức:} Thu thập hàng triệu bức ảnh khuôn mặt từ internet hiện nay là một "bãi mìn" về mặt pháp lý và vi phạm quyền riêng tư nghiêm trọng. FRoundation cung cấp một lối thoát an toàn khi chứng minh được rằng mô hình vẫn hoạt động hiệu quả khi chỉ cần sử dụng dữ liệu khuôn mặt nhân tạo.
+\end{itemize}
+
+Tuy vậy, nó vẫn có nhiều điều cần cải thiện để thật sự đạt được sự cải thiện vượt trội so với các mô hình huấn luyện từ đầu.
+
+\begin{itemize}
+    \item \textbf{Phạm vi ứng dụng thực tế bị giới hạn:} Ở thời điểm hiện tại, phương pháp này chỉ thực sự tỏa sáng và ứng dụng tốt ở các bài toán quy mô vừa và nhỏ (ví dụ: hệ thống điểm danh trường học, mở khóa thiết bị nội bộ, hoặc kiểm soát ra vào tòa nhà). Nó chưa thể đáp ứng yêu cầu khắt khe của các hệ thống tầm cỡ quốc gia như quản lý xuất nhập cảnh, định danh công dân điện tử, hay hệ thống e-KYC cốt lõi của ngân hàng.
+    
+    \item \textbf{Rủi ro từ tính "kế thừa nợ kỹ thuật":} Việc sử dụng Foundation Models (như CLIP hoặc DINOv2) làm lõi đồng nghĩa với việc toàn bộ hệ thống phải phụ thuộc vào một "hộp đen" do các ông lớn công nghệ xây dựng. Hệ thống FR được tinh chỉnh sẽ tự động kế thừa bất kỳ sự thiên kiến ngầm định nào từ tập dữ liệu gốc của nhà phát triển. Ngoài ra, những thay đổi bất ngờ về giấy phép hoặc chính sách bảo mật cũng đe dọa trực tiếp đến tính bền vững của dự án.
+\end{itemize}
+
+\subsection{Đề xuất hướng cải tiến hoặc ứng dụng thay thế có thể có}
+\begin{itemize}
+    \item \textbf{Xây dựng "Face Foundation Model" thay vì "Vision Foundation Model":} Thay vì dùng CLIP hay DINOv2, có thể tiền huấn luyện tự giám sát một mô hình Transformer chuyên biệt chỉ trên dữ liệu khuôn mặt không dán nhãn. Điều này sẽ loại bỏ nhược điểm khuôn mặt bị làm mờ và tối ưu hóa đặc trưng sinh trắc học ngay từ đầu.
+    
+    \item \textbf{Khắc phục thiên vị bằng dữ liệu tổng hợp:} Để giải quyết vấn đề sai số cao trong phân phối nhân khẩu học, có thể áp dụng các mô hình khuếch tán (diffusion model) để sinh ra một tập dữ liệu tổng hợp hoàn toàn cân bằng về mặt chủng tộc và dùng tập này để tinh chỉnh bằng LoRA.
+    
+    \item \textbf{Thử nghiệm các kỹ thuật PEFT khác:} Ngoài LoRA, có thể thử nghiệm thêm các phương pháp như Adapter Tuning (AdaptFormer, ViT-Adapter) hoặc Prompt Tuning để so sánh khả năng bảo toàn tri thức nền tảng.
+\end{itemize}
