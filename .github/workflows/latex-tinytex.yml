@@ -41,7 +41,7 @@ jobs:
               tlmgr install latexmk
             fi
             tlmgr install \
-              babel-vietnamese vntex \
+              babel-vietnamese babel-english vntex \
               amsmath mathtools \
               booktabs tabularx multirow xcolor colortbl longtable float listings \
               pgf algorithm2e ifoddpage relsize \
