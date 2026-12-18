@@ -1,0 +1,59 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+
+\title{Thử nghiệm Build LaTeX qua GitHub Actions}
+\author{Biometrics Project}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Đây là tài liệu LaTeX mẫu dùng để kiểm tra pipeline CI/CD tự động biên dịch ra PDF trên GitHub Actions mà không cần cài đặt TeX Live trên máy cá nhân.
+\end{abstract}
+
+\section{Giới thiệu}
+Tài liệu này kiểm tra các thành phần cơ bản:
+\begin{itemize}
+    \item Hỗ trợ tiếng Việt với \texttt{T5} và \texttt{babel}.
+    \item Công thức toán học với \texttt{amsmath}.
+    \item Bảng biểu với \texttt{booktabs}.
+\end{itemize}
+
+\section{Công thức toán học}
+Khoảng cách Euclidean giữa hai vector đặc trưng sinh trắc học $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$ được tính theo công thức:
+\begin{equation}
+    d(\mathbf{u}, \mathbf{v}) = \sqrt{\sum_{i=1}^{d} (u_i - v_i)^2}
+\end{equation}
+
+Độ tương đồng Cosine:
+\begin{equation}
+    \text{sim}(\mathbf{u}, \mathbf{v}) = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\| \, \|\mathbf{v}\|}
+\end{equation}
+
+\section{Bảng kết quả mẫu}
+\begin{table}[h]
+    \centering
+    \caption{So sánh mô hình thử nghiệm}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Mô hình} & \textbf{EER (\%)} & \textbf{Accuracy (\%)} \\
+        \midrule
+        Baseline         & 4.20              & 95.80                  \\
+        Proposed         & 1.35              & 98.65                  \\
+        \bottomrule
+    \end{tabular}
+    \label{tab:results}
+\end{table}
+
+\end{document}
