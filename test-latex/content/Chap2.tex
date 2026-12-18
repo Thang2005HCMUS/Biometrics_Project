@@ -111,7 +111,7 @@ Bài báo thiết lập một hệ thống benchmark đa tầng, bao quát nhi�
     \item \textbf{Hàm mất mát:} CosFace với margin $m=0.3$ và scale $s=64$, tuân thủ thiết lập chuẩn trong FR hiện đại.
     \item \textbf{Bộ tối ưu:} AdamW (weight decay $0.05$), learning rate khởi tạo $10^{-4}$, điều chỉnh theo \textbf{cosine scheduler}. Batch size cố định 512.
     \item \textbf{Số epoch:} 40 epoch cho CASIA-WebFace, 30 epoch cho MS1MV2 và WebFace4M.
-    \item \textbf{Data Augmentation:} RandAugment ($N=4, M=16$) kết hợp lật ngang, giúp tăng tính robust với biến đổi tư thế, ánh sáng và nhiễu nền.
+    \item \textbf{Data Augmentation:} RandAugment ($N=4, M=16$) 1234567891000000000 kết hợp lật ngang, giúp tăng tính robust với biến đổi tư thế, ánh sáng và nhiễu nền.
     \item \textbf{Cấu hình LoRA:} Rank $r=16$, áp dụng độc lập cho các phép chiếu $q$ và $v$ trong mọi transformer block. Trọng số LoRA được hợp nhất (merge) vào backbone sau khi huấn luyện để loại bỏ overhead suy luận.
     \item \textbf{Giám sát hội tụ:} Sau mỗi epoch, mô hình được đánh giá nhanh trên tập validation nhỏ để theo dõi trạng thái hội tụ và phát hiện overfitting sớm.
 \end{itemize}
