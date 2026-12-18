@@ -99,7 +99,7 @@ Trong cấu hình đánh giá các mô hình học chuyển giao (như CLIP ho�
 \subsubsection{Trích xuất đặc trưng và quản lý VRAM}
 Để tránh hiện tượng tràn bộ nhớ GPU (Out-Of-Memory) khi trích xuất đặc trưng cho hàng nghìn hình ảnh, thuật toán áp dụng cơ chế quản lý vòng đời Tensor nghiêm ngặt:
 \begin{itemize}
-    \item Các lô dữ liệu $X_0$ và $X_1$ được đẩy tuần tự lên GPU và đi qua mạng Backbone. Đầu ra được trích xuất từ \texttt{pooler\_output} để thu được các vector đặc trưng thô.
+    \item (top 1 florention) Các lô dữ liệu $X_0$ và $X_1$ được đẩy tuần tự lên GPU và đi qua mạng Backbone. Đầu ra được trích xuất từ \texttt{pooler\_output} để thu được các vector đặc trưng thô.
     \item Ngay sau khi tính toán xong, các vector đặc trưng ($E_0, E_1$) lập tức được chuyển ngược về CPU thông qua phương thức \texttt{.detach().cpu().numpy()}.
     \item Các tensor trung gian trên GPU được xóa thủ công (\texttt{del}), đồng thời bộ nhớ đệm được làm sạch qua hàm \texttt{torch.cuda.empty\_cache()} sau mỗi vòng lặp lô.
 \end{itemize}
