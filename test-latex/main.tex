@@ -195,6 +195,34 @@ Source code: \href{https://github.com/Thang2005HCMUS/Final_PR/tree/Thang}{Github
 
 Video demo: \href{https://drive.google.com/file/d/1qJVbzHl450HJJdUQX4Bbb4VwA3H1_hKo/view?usp=sharing}{Drive}
 
+\newpage
+\section*{Thử nghiệm cập nhật tự động qua GitHub Actions}
+\begin{keybox}
+\textbf{[TEST UPDATE]} Đoạn này được thêm tự động để kiểm tra pipeline \texttt{git push} $\rightarrow$ GitHub Actions compile $\rightarrow$ Python polling tải về \texttt{/dev/shm/biometrics\_latex\_tmp/main.pdf}.
+\end{keybox}
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  node distance = 0.6cm and 0.9cm,
+  blk/.style = {draw=hdrblue, fill=blue!10, rounded corners=5pt,
+                minimum width=3.0cm, minimum height=1.1cm,
+                font=\small\bfseries, align=center},
+  arr/.style = {-Stealth, ultra thick, hdrblue},
+]
+  \node[blk] (L) {Local Edit\\(\texttt{.tex})};
+  \node[blk, right=of L] (G) {GitHub Push\\(\texttt{Empty})};
+  \node[blk, right=of G] (C) {Actions Compile\\(\texttt{latex-action})};
+  \node[blk, below=of C] (P) {Python Polling\\(10s interval)};
+  \node[blk, left=of P] (R) {RAM Tmp\\(\texttt{main.pdf})};
+  \draw[arr] (L)--(G);
+  \draw[arr] (G)--(C);
+  \draw[arr] (C)--(P);
+  \draw[arr] (P)--(R);
+\end{tikzpicture}
+\caption{Sơ đồ minh họa quy trình giả lập Overleaf bằng GitHub Actions (thêm mới để kiểm tra thay đổi PDF).}
+\end{figure}
+
 
 
 % Appendix
