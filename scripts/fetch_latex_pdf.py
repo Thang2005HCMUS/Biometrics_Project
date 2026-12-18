@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -113,10 +115,27 @@ def watch_latest_run_if_active(branch: str, workflow: str | None = None) -> None
         subprocess.run(["gh", "run", "watch", run_id, "--exit-status"], check=False)
 
 
+def rewrite_synctex_paths(synctex_gz_path: Path, local_latex_dir: Path) -> None:
+    """Rewrite GitHub Actions runner paths inside .synctex.gz to the local LaTeX dir."""
+    local_prefix = str(local_latex_dir.resolve()).replace("\\", "/").encode("utf-8")
+    with gzip.open(synctex_gz_path, "rb") as f:
+        data = f.read()
+
+    updated = re.sub(
+        rb"/home/runner/work/[^/]+/[^/]+/" + re.escape(local_latex_dir.name.encode("utf-8")),
+        local_prefix,
+        data,
+    )
+    if updated != data:
+        with gzip.open(synctex_gz_path, "wb") as f:
+            f.write(updated)
+
+
 def download_and_overwrite(run_id: int, artifact_name: str, out_dir: Path) -> list[Path]:
     """Download artifact into a temp directory and overwrite files in out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     written_files: list[Path] = []
+    local_latex_dir = Path(__file__).resolve().parent.parent / "test-latex"
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp_path = Path(tmp_dir)
@@ -140,6 +159,8 @@ def download_and_overwrite(run_id: int, artifact_name: str, out_dir: Path) -> li
             dst = out_dir / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
+            if dst.name.endswith(".synctex.gz") and local_latex_dir.is_dir():
+                rewrite_synctex_paths(dst, local_latex_dir)
             written_files.append(dst)
 
     if not written_files:
