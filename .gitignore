@@ -2,3 +2,6 @@
 ram_tmp
 out/
 **/zerotex/
+__pycache__/
+*.py[cod]
+.pytest_cache/
