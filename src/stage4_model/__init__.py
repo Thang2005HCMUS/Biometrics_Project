@@ -1,4 +1,11 @@
-from .ssl_frontend import SSLFrontend, DefaultSSLFrontend, create_ssl_frontend
+from .ssl_frontend import (
+    SSLFrontend,
+    DefaultSSLFrontend,
+    TorchaudioWavLMWrapper,
+    WavLMSSLFrontend,
+    create_ssl_frontend,
+    ensure_torchaudio_s3prl_compat,
+)
 from .nes2net_backend import (
     SEModule,
     DefaultSEModule,
@@ -11,11 +18,24 @@ from .nes2net_backend import (
     create_backend,
 )
 from .nes2net_model import WavLMNes2Net, DefaultWavLMNes2Net, create_model
+from .infer import (
+    load_audio_waveform,
+    load_checkpoint_into_model,
+    map_author_state_dict_keys,
+    pad_audio_eval,
+    run_batch_inference,
+    score_audio_file,
+    score_waveform,
+    write_score_file,
+)
 
 __all__ = [
     "SSLFrontend",
     "DefaultSSLFrontend",
+    "TorchaudioWavLMWrapper",
+    "WavLMSSLFrontend",
     "create_ssl_frontend",
+    "ensure_torchaudio_s3prl_compat",
     "SEModule",
     "DefaultSEModule",
     "ASTP",
@@ -28,4 +48,12 @@ __all__ = [
     "WavLMNes2Net",
     "DefaultWavLMNes2Net",
     "create_model",
+    "load_audio_waveform",
+    "load_checkpoint_into_model",
+    "map_author_state_dict_keys",
+    "pad_audio_eval",
+    "run_batch_inference",
+    "score_audio_file",
+    "score_waveform",
+    "write_score_file",
 ]

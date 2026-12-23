@@ -1,0 +1,26 @@
+% ==============================================================================
+% Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM2 (Đoàn Quang Thắng)
+% File mã gốc cần đọc: train.py và utils.py
+% Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% ==============================================================================
+
+\subsection{Mô-đun huấn luyện và hàm mất mát (HM2)}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\midrule
+Binary Focal Loss & \texttt{train.py}, \texttt{utils.py} & \textit{[HM2 điền đối chiếu focal loss ($\gamma=2$, $\alpha=0{,}25$)~\cite{lin2017focal}, lịch học cosine trong~\cite{liu2025nes2net}.]} \\
+\bottomrule
+\end{tabularx}
+\caption{Đối chiếu mã nguồn gốc phần huấn luyện và hàm mất mát với bài báo (HM2).}
+\label{tab:code_hm2}
+\end{table}
+
+\textbf{Chi tiết cài đặt bài báo không nêu:}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textit{[HM2 điền chi tiết như làm mượt nhãn (label smoothing $0{,}05/0{,}95$), thiết lập optimizer/scheduler và lý do thiết kế.]}
+\end{itemize}
