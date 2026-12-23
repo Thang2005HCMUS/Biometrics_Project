@@ -2,7 +2,7 @@ name: Build LaTeX (TinyTeX + SyncTeX)
 
 on:
   push:
-    branches: [ "main", "Empty" ]
+    branches: [ "**"]
     paths:
       - "Report/Seminar2/**"
       - ".github/workflows/latex-tinytex-synctex.yml"
