@@ -1,0 +1,15 @@
+% ==============================================================================
+% Phần 3 (Kế hoạch đến cuối kỳ) - Phụ trách: HM3 (Lê Thái Ngọc)
+% Ngân sách độ dài: ~0,3 trang để toàn Mục 3 (5 HM) nằm gọn trong 1,5--2 trang.
+% ==============================================================================
+
+\subsection{Kế hoạch thí nghiệm cross-dataset trên In-the-Wild (HM3)}
+
+Trong bài báo~\cite{liu2025nes2net} (Bảng~II, VII), tập \textbf{In-the-Wild}~\cite{muller2022inthewild} (31.779 mẫu tiếng nói tiếng Anh thu thập từ video/podcast thực tế trên Internet) chỉ được kiểm thử bởi mô hình huấn luyện cùng miền giọng nói trên ASVspoof~2019~LA (front-end wav2vec~2.0, đạt 5,80\% EER với Nes2Net và 5,52\% với Nes2Net-X). Ở giai đoạn đồ án cuối kỳ, nhóm sẽ thiết kế thí nghiệm đánh giá chéo (\textit{cross-dataset} / \textit{cross-domain}) bằng cách chạy trực tiếp các mô hình \textbf{WavLM + Nes2Net / Nes2Net-X huấn luyện trên miền giọng hát CtrSVDD} sang \textbf{In-the-Wild}, dùng suy luận nguyên độ dài (\texttt{mode="full"}, \texttt{batch\_size = 1}, đơn kênh $16\text{ kHz}$) để tránh cắt mất đoạn giả mạo cục bộ theo lưu ý tại Mục~V-D của~\cite{liu2025nes2net}. Nhóm sẽ báo cáo EER, minDCF, đường cong DET và mức suy giảm khi áp ngưỡng quyết định cố định từ tập \texttt{dev} của CtrSVDD so với EER nội tại trên In-the-Wild.
+
+Khi diễn giải kết quả dịch chuyển miền (\textit{domain shift}) giữa \textbf{giọng hát} (CtrSVDD) và \textbf{giọng nói thực tế} (In-the-Wild), nhóm tập trung phân tích ba khác biệt cốt lõi:
+\begin{enumerate}[leftmargin=1.5em, topsep=2pt, itemsep=1.5pt]
+  \item \textbf{Đặc trưng âm học -- ngôn điệu:} Giọng hát có dải cao độ ($F_0$) rộng, nguyên âm ngân dài, rung thanh (\textit{vibrato}) và cấu trúc hài âm bám theo giai điệu, khác rõ với nhịp âm tiết ngắn và chuyển tiếp phụ âm nhanh của lời nói hội thoại.
+  \item \textbf{Cơ chế tổng hợp giả mạo:} Mẫu giả trong CtrSVDD~\cite{zang2024ctrsvdd} sinh từ các hệ tổng hợp/chuyển đổi giọng hát (SVS/SVC, \texttt{A01}--\texttt{A13}) điều khiển theo bản nhạc; trong khi In-the-Wild~\cite{muller2022inthewild} gồm nhiều hệ TTS/VC không công khai với dấu vết giả tạo tập trung ở nối âm và nhịp thở tự nhiên.
+  \item \textbf{Kênh truyền, môi trường và ngôn ngữ:} CtrSVDD chủ yếu gồm bản thu phòng thu sạch bằng tiếng Trung và tiếng Nhật; ngược lại, In-the-Wild là tiếng Anh thu ngoài đời thực chịu nhiễu nền, vang phòng, nhạc lồng và nén âm thanh của các nền tảng mạng xã hội.
+\end{enumerate}
