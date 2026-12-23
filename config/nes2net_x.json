@@ -52,7 +52,7 @@
       }
     },
     "wrapper": {
-      "kind": "default",
+      "kind": "wavlm_nes2net",
       "params": {}
     }
   },
