@@ -20,7 +20,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.TinyTeX
-          key: tinytex-${{ runner.os }}-${{ hashFiles('.github/workflows/latex-tinytex-synctex.yml') }}
+          key: tinytex-${{ runner.os }}-${{ hashFiles('.github/workflows/latex-tinytex-synctex-seminar2.yml') }}
           restore-keys: |
             tinytex-${{ runner.os }}-
 
@@ -42,10 +42,11 @@ jobs:
             tlmgr install \
               babel-vietnamese babel-english vntex \
               amsmath mathtools \
-              booktabs tabularx multirow xcolor colortbl longtable float listings \
+              booktabs tools multirow xcolor colortbl float listings \
               pgf algorithm2e ifoddpage relsize \
-              hyperref titlesec fancyhdr enumitem caption mdframed needspace zref \
-              collection-fontsrecommended fancyhdr || true
+              hyperref titlesec fancyhdr lastpage cite tocbibind ieeetran bibtex \
+              enumitem caption mdframed needspace zref \
+              collection-fontsrecommended || true
           fi
 
           for attempt in 1 2 3 4 5; do
@@ -53,7 +54,7 @@ jobs:
               exit 0
             fi
 
-            missing=$(grep -oE "File \`[^']+\'" main.log | sed -E "s/File \`([^']+)'/\1/" | head -n 5 || true)
+            missing=$(grep -oE "File \`[^']+'" main.log | sed -E "s/File \`([^']+)'/\1/" | head -n 5 || true)
             if [ -z "$missing" ]; then
               echo "Compilation failed without a missing-file error."
               tail -n 60 main.log
@@ -84,5 +85,5 @@ jobs:
         with:
           name: test-latex-pdf-synctex
           path: |
-            test-latex/main-seminar2.pdf
-            test-latex/main-seminar2.synctex.gz
+            Report/Seminar2/main.pdf
+            Report/Seminar2/main.synctex.gz
