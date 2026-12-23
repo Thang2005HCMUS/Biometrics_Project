@@ -54,6 +54,16 @@ class TestPipelineSmoke(unittest.TestCase):
                 self.assertEqual(tuple(loss.shape), ())
                 loss.backward()
 
+    def test_pipeline_respects_train_and_eval_mode_from_config(self) -> None:
+        cfg = load_config("config/default.json")
+        cfg["preprocessor"]["train_mode"] = "4s"
+        cfg["preprocessor"]["eval_mode"] = "4s"
+        pipeline = build_pipeline_from_config(cfg)
+        self.assertEqual(pipeline.train_mode, "4s")
+        self.assertEqual(pipeline.eval_mode, "4s")
+        score = pipeline.run_inference("sample.flac")
+        self.assertIsInstance(score, float)
+
 
 if __name__ == "__main__":
     unittest.main()

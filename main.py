@@ -112,6 +112,8 @@ def build_pipeline_from_config(
         model=model,
         criterion=criterion,
         metrics=metrics,
+        train_mode=preproc_cfg.get("train_mode", "train"),
+        eval_mode=preproc_cfg.get("eval_mode", "full"),
     )
 
 
