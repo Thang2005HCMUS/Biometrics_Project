@@ -45,7 +45,7 @@ jobs:
               booktabs tabularx multirow xcolor colortbl longtable float listings \
               pgf algorithm2e ifoddpage relsize \
               hyperref titlesec fancyhdr enumitem caption mdframed needspace zref \
-              collection-fontsrecommended || true
+              collection-fontsrecommended fancyhdr || true
           fi
 
           for attempt in 1 2 3 4 5; do
