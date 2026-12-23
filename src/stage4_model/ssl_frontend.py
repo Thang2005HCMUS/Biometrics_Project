@@ -17,6 +17,8 @@ Khác biệt chủ động so với `SSLModel` gốc nhằm khớp quy ước nh
 
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
+import sys
+import types
 from typing import Any, Dict, Iterator, List, Optional
 import warnings
 
@@ -29,7 +31,8 @@ def ensure_torchaudio_s3prl_compat() -> None:
     """Vá tương thích cho `s3prl` trên `torchaudio >= 2.2` (như 2.11 trên Kaggle).
 
     `torchaudio` bản mới đã xóa các hàm cũ `set_audio_backend`, `get_audio_backend`,
-    `list_audio_backends`, khiến `s3prl` báo `AttributeError` ngay lúc import.
+    `list_audio_backends` và mô-đun `torchaudio.sox_effects`, khiến `s3prl.hub` báo lỗi
+    ngay lúc import các upstream không liên quan.
     """
     try:
         import torchaudio
@@ -42,6 +45,15 @@ def ensure_torchaudio_s3prl_compat() -> None:
         torchaudio.get_audio_backend = lambda: "soundfile"  # type: ignore[attr-defined]
     if not hasattr(torchaudio, "list_audio_backends"):
         torchaudio.list_audio_backends = lambda: ["soundfile"]  # type: ignore[attr-defined]
+
+    if "torchaudio.sox_effects" not in sys.modules and not hasattr(torchaudio, "sox_effects"):
+        sox_stub = types.ModuleType("torchaudio.sox_effects")
+        sox_stub.init_sox_effects = lambda: None  # type: ignore[attr-defined]
+        sox_stub.shutdown_sox_effects = lambda: None  # type: ignore[attr-defined]
+        sox_stub.apply_effects_tensor = lambda *args, **kwargs: None  # type: ignore[attr-defined]
+        sox_stub.apply_effects_file = lambda *args, **kwargs: None  # type: ignore[attr-defined]
+        sys.modules["torchaudio.sox_effects"] = sox_stub
+        torchaudio.sox_effects = sox_stub  # type: ignore[attr-defined]
 
 
 @contextmanager
@@ -269,6 +281,22 @@ class WavLMSSLFrontend(SSLFrontend):
     @staticmethod
     def _load_s3prl_upstream(upstream_name: str) -> nn.Module:
         ensure_torchaudio_s3prl_compat()
+
+        # Ưu tiên import trực tiếp hubconf của WavLM để tránh `s3prl.hub` nạp hàng chục
+        # upstream cũ không liên quan (ví dụ ESPnet, torchaudio.sox_effects).
+        if upstream_name in ("wavlm", "wavlm_base", "wavlm_base_plus", "wavlm_large"):
+            try:
+                from s3prl.upstream.wavlm import hubconf as wavlm_hubconf
+
+                factory_fn = getattr(wavlm_hubconf, upstream_name)
+                with _legacy_torch_load_context():
+                    return factory_fn()
+            except ImportError as exc:
+                raise ImportError(
+                    "Không tìm thấy thư viện `s3prl`. Hãy cài `s3prl>=0.4.15`, "
+                    "hoặc dùng `backbone_provider='torchaudio'` / truyền `backbone` mock khi test CPU."
+                ) from exc
+
         try:
             from s3prl import hub
         except ImportError as exc:

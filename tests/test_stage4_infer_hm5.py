@@ -197,21 +197,28 @@ class TestWavLMSSLFrontend(unittest.TestCase):
             ensure_torchaudio_s3prl_compat,
         )
 
-        # Giả lập torchaudio 2.11 không còn set_audio_backend
+        # Giả lập torchaudio 2.11 không còn set_audio_backend và sox_effects
         fake_ta = types.ModuleType("torchaudio")
         prev_ta = sys.modules.get("torchaudio")
+        prev_sox = sys.modules.get("torchaudio.sox_effects")
         sys.modules["torchaudio"] = fake_ta
+        sys.modules.pop("torchaudio.sox_effects", None)
         try:
             ensure_torchaudio_s3prl_compat()
             self.assertTrue(hasattr(fake_ta, "set_audio_backend"))
             self.assertTrue(hasattr(fake_ta, "get_audio_backend"))
             self.assertTrue(hasattr(fake_ta, "list_audio_backends"))
+            self.assertIn("torchaudio.sox_effects", sys.modules)
             fake_ta.set_audio_backend("soundfile")  # không báo lỗi
         finally:
             if prev_ta is None:
                 sys.modules.pop("torchaudio", None)
             else:
                 sys.modules["torchaudio"] = prev_ta
+            if prev_sox is None:
+                sys.modules.pop("torchaudio.sox_effects", None)
+            else:
+                sys.modules["torchaudio.sox_effects"] = prev_sox
 
         # Đảm bảo _legacy_torch_load_context khôi phục torch.load gốc sau khi thoát
         orig_load = torch.load
