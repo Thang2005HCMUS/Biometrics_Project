@@ -189,6 +189,36 @@ class TestWavLMSSLFrontend(unittest.TestCase):
         feat = frontend(torch.randn(1, 6400))
         self.assertEqual(tuple(feat.shape), (1, 64, 20))
 
+    def test_s3prl_torchaudio_compat_shim_and_legacy_load_context(self) -> None:
+        import sys
+        import types
+        from src.stage4_model.ssl_frontend import (
+            _legacy_torch_load_context,
+            ensure_torchaudio_s3prl_compat,
+        )
+
+        # Giả lập torchaudio 2.11 không còn set_audio_backend
+        fake_ta = types.ModuleType("torchaudio")
+        prev_ta = sys.modules.get("torchaudio")
+        sys.modules["torchaudio"] = fake_ta
+        try:
+            ensure_torchaudio_s3prl_compat()
+            self.assertTrue(hasattr(fake_ta, "set_audio_backend"))
+            self.assertTrue(hasattr(fake_ta, "get_audio_backend"))
+            self.assertTrue(hasattr(fake_ta, "list_audio_backends"))
+            fake_ta.set_audio_backend("soundfile")  # không báo lỗi
+        finally:
+            if prev_ta is None:
+                sys.modules.pop("torchaudio", None)
+            else:
+                sys.modules["torchaudio"] = prev_ta
+
+        # Đảm bảo _legacy_torch_load_context khôi phục torch.load gốc sau khi thoát
+        orig_load = torch.load
+        with _legacy_torch_load_context():
+            self.assertIsNot(torch.load, orig_load)
+        self.assertIs(torch.load, orig_load)
+
     def test_invalid_arguments_raise_value_error(self) -> None:
         backbone = _DummySSLBackbone(n_layer=25, out_dim=32)
         with self.assertRaises(ValueError):
