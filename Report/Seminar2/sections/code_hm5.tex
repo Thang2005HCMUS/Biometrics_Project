@@ -1,0 +1,26 @@
+% ==============================================================================
+% Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM5 (Nguyễn Tấn Tài)
+% File mã gốc cần đọc: thư mục models/ và easy_inference_demo.py
+% Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% ==============================================================================
+
+\subsection{Mô-đun trích xuất front-end và suy luận (HM5)}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\midrule
+WavLM + SEA \& Suy luận & \texttt{models/}, \texttt{easy\_inference\_demo.py} & \textit{[HM5 điền đối chiếu front-end WavLM~\cite{chen2022wavlm}, gộp 25 lớp đặc trưng bằng SEA và luồng chấm điểm suy luận với~\cite{liu2025nes2net}.]} \\
+\bottomrule
+\end{tabularx}
+\caption{Đối chiếu mã nguồn gốc phần front-end và suy luận với bài báo (HM5).}
+\label{tab:code_hm5}
+\end{table}
+
+\textbf{Chi tiết cài đặt bài báo không nêu:}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textit{[HM5 điền các chi tiết chuẩn hóa âm thanh đầu vào, cách trích 25 hidden states qua \texttt{s3prl}, định dạng điểm suy luận và lý do thiết kế.]}
+\end{itemize}
