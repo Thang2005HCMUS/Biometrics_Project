@@ -164,4 +164,4 @@ python -m src.stage4_model.infer \
 | Đoàn Quang Thắng | 23122051 | HM2 – Huấn luyện (`train`, `focal_loss`) | `hm2-train` | HM1 | 20% |
 | Lê Thái Ngọc | 23122012 | HM3 – Dữ liệu (`CtrSVDD`, `RawBoost`) | `hm3-data` | HM2 | 20% |
 | Kpuih Thuing | 23122054 | HM4 – Đánh giá (`EER`, `TAR@FAR`, `DET`) | `23122054-hm4-eval` | HM3 | 20% |
-| Nguyễn Tấn Tài | 23122050 | HM5 – Suy luận (`WavLM + SEA`, `infer`) | `hm5-infer` | HM4 | 20% |
+| Nguyễn Tấn Tài | 23122050 | HM5 – Suy luận (`WavLM + SEA`, `infer`) | `23122050-hm5-infer` | HM4 | 20% |
