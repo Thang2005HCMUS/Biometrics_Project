@@ -1,3 +1,4 @@
+import glob
 import unittest
 import numpy as np
 import torch
@@ -7,9 +8,9 @@ from src.pipeline import Nes2NetPipeline
 
 
 class TestPipelineSmoke(unittest.TestCase):
-    """Smoke test chạy thông luồng từ config/default.json qua toàn bộ 6 stage."""
+    """Smoke test chạy thông luồng từ các file config/*.json qua toàn bộ 6 stage."""
 
-    def test_end_to_end_smoke(self) -> None:
+    def test_end_to_end_smoke_default_config(self) -> None:
         cfg = load_config("config/default.json")
         pipeline = build_pipeline_from_config(cfg)
         self.assertIsInstance(pipeline, Nes2NetPipeline)
@@ -34,6 +35,24 @@ class TestPipelineSmoke(unittest.TestCase):
         )
         self.assertIsInstance(eer, float)
         self.assertIsInstance(mindcf, float)
+
+    def test_all_configs_instantiate_and_forward_with_lightweight_ssl(self) -> None:
+        config_paths = sorted(glob.glob("config/*.json"))
+        self.assertGreaterEqual(len(config_paths), 4)
+        for path in config_paths:
+            with self.subTest(config=path):
+                cfg = load_config(path)
+                pipeline = build_pipeline_from_config(cfg, dummy_ssl_backbone=True)
+                self.assertIsInstance(pipeline, Nes2NetPipeline)
+
+                # Kiểm tra forward + backward qua model + loss của từng config
+                x_batch = torch.randn(2, 16000, dtype=torch.float32)
+                targets = torch.tensor([[0.95], [0.05]], dtype=torch.float32)
+                logits = pipeline.model(x_batch)
+                self.assertEqual(tuple(logits.shape), (2, 1))
+                loss = pipeline.criterion(logits, targets)
+                self.assertEqual(tuple(loss.shape), ())
+                loss.backward()
 
 
 if __name__ == "__main__":
