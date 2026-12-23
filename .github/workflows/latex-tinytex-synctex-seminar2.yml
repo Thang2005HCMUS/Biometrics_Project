@@ -5,7 +5,7 @@ on:
     branches: [ "**"]
     paths:
       - "Report/Seminar2/**"
-      - ".github/workflows/latex-tinytex-synctex.yml"
+      - ".github/workflows/latex-tinytex-synctex-seminar2.yml"
   workflow_dispatch:
 
 jobs:
