@@ -4,6 +4,7 @@ from .ssl_frontend import (
     TorchaudioWavLMWrapper,
     WavLMSSLFrontend,
     create_ssl_frontend,
+    ensure_torchaudio_s3prl_compat,
 )
 from .nes2net_backend import (
     SEModule,
@@ -34,6 +35,7 @@ __all__ = [
     "TorchaudioWavLMWrapper",
     "WavLMSSLFrontend",
     "create_ssl_frontend",
+    "ensure_torchaudio_s3prl_compat",
     "SEModule",
     "DefaultSEModule",
     "ASTP",

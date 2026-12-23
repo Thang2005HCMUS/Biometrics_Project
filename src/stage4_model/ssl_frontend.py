@@ -16,12 +16,48 @@ Khác biệt chủ động so với `SSLModel` gốc nhằm khớp quy ước nh
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from contextlib import contextmanager
+from typing import Any, Dict, Iterator, List, Optional
 import warnings
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+
+def ensure_torchaudio_s3prl_compat() -> None:
+    """Vá tương thích cho `s3prl` trên `torchaudio >= 2.2` (như 2.11 trên Kaggle).
+
+    `torchaudio` bản mới đã xóa các hàm cũ `set_audio_backend`, `get_audio_backend`,
+    `list_audio_backends`, khiến `s3prl` báo `AttributeError` ngay lúc import.
+    """
+    try:
+        import torchaudio
+    except ImportError:
+        return
+
+    if not hasattr(torchaudio, "set_audio_backend"):
+        torchaudio.set_audio_backend = lambda *args, **kwargs: None  # type: ignore[attr-defined]
+    if not hasattr(torchaudio, "get_audio_backend"):
+        torchaudio.get_audio_backend = lambda: "soundfile"  # type: ignore[attr-defined]
+    if not hasattr(torchaudio, "list_audio_backends"):
+        torchaudio.list_audio_backends = lambda: ["soundfile"]  # type: ignore[attr-defined]
+
+
+@contextmanager
+def _legacy_torch_load_context() -> Iterator[None]:
+    """Tạm đặt `weights_only=False` mặc định khi `s3prl` nạp checkpoint Fairseq cũ trên PyTorch >= 2.6."""
+    orig_load = torch.load
+
+    def _compat_load(*args: Any, **kwargs: Any) -> Any:
+        kwargs.setdefault("weights_only", False)
+        return orig_load(*args, **kwargs)
+
+    torch.load = _compat_load  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        torch.load = orig_load
 
 
 class SSLFrontend(nn.Module, ABC):
@@ -232,6 +268,7 @@ class WavLMSSLFrontend(SSLFrontend):
 
     @staticmethod
     def _load_s3prl_upstream(upstream_name: str) -> nn.Module:
+        ensure_torchaudio_s3prl_compat()
         try:
             from s3prl import hub
         except ImportError as exc:
@@ -242,7 +279,8 @@ class WavLMSSLFrontend(SSLFrontend):
 
         if not hasattr(hub, upstream_name):
             raise ValueError(f"s3prl.hub không có mô hình upstream {upstream_name!r}.")
-        return getattr(hub, upstream_name)()
+        with _legacy_torch_load_context():
+            return getattr(hub, upstream_name)()
 
     def _weighted_sum(self, hidden_states: List[torch.Tensor]) -> torch.Tensor:
         layer_num = len(hidden_states)
