@@ -1,26 +1,34 @@
 % ==============================================================================
 % Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM5 (Nguyễn Tấn Tài)
-% File mã gốc cần đọc: thư mục models/ và easy_inference_demo.py
-% Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% File mã gốc đối chiếu: models/WavLM_Nes2Net_X.py (và các biến thể trong models/),
+%                        easy_inference_demo.py, eval.py (Liu-Tianchi/Nes2Net)
+% Ngân sách độ dài: ~0,4 trang để toàn Mục 2 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
 \subsection{Mô-đun trích xuất front-end và suy luận (HM5)}
 
+Bảng~\ref{tab:code_hm5} đối chiếu các thành phần front-end và suy luận trong kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
+
 \begin{table}[H]
 \centering
-\small
-\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.7cm} p{4.2cm} Y@{}}
 \toprule
-\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu mô tả trong bài báo~\cite{liu2025nes2net}} \\
 \midrule
-WavLM + SEA \& Suy luận & \texttt{models/}, \texttt{easy\_inference\_demo.py} & \textit{[HM5 điền đối chiếu front-end WavLM~\cite{chen2022wavlm}, gộp 25 lớp đặc trưng bằng SEA và luồng chấm điểm suy luận với~\cite{liu2025nes2net}.]} \\
+Trích xuất đặc trưng WavLM & \texttt{models/WavLM\_Nes2Net\_X.py}: \texttt{SSLModel.\_\_init\_\_}, \texttt{forward} & Mục~II-D, Hình~1 và Mục~IV-B (CtrSVDD): dùng mô hình nền tảng \texttt{wavlm\_large}~\cite{chen2022wavlm} từ S3PRL, xuất đặc trưng chiều cao $N = 1024$. \\
+Gộp 25 tầng đặc trưng (SEA / AttM / WeightedSum) & \texttt{models/WavLM\_Nes2Net\_X.py}: \texttt{SSLModel.\_SE\_merge}, \texttt{\_Att\_merge}, \texttt{\_weighted\_sum} & Hình~1 và Mục~II-D (\textit{Feature Aggregation Layer}): tổng hợp đặc trưng đa tầng bằng SEA~\cite{guragain2024svdd}, AttM~\cite{pan2024attentive} hoặc tổng có trọng số. \\
+Kết nối trực tiếp sang back-end & \texttt{models/WavLM\_Nes2Net\_X.py}: \texttt{WavLM\_Nes2Net\_noRes\_w\_allT.forward} & Hình~1 và Mục~III-A (loại bỏ tầng giảm chiều DR): đảo trục \texttt{permute(0, 2, 1)} từ $(B, T, 1024)$ sang $(B, 1024, T)$ đưa thẳng vào Nes2Net. \\
+Suy luận và xuất điểm & \texttt{easy\_inference\_demo.py}, \texttt{eval.py}: \texttt{main}, \texttt{pad} & Hình~1 và Mục~IV-A/B: nạp checkpoint, chạy chế độ \texttt{eval()} với \texttt{torch.no\_grad()}, xuất điểm liên tục (\textit{Score}) cho từng file âm thanh. \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần front-end và suy luận với bài báo (HM5).}
+\caption{Đối chiếu mã nguồn gốc phần front-end WavLM và suy luận với bài báo (HM5).}
 \label{tab:code_hm5}
 \end{table}
 
-\textbf{Chi tiết cài đặt bài báo không nêu:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item \textit{[HM5 điền các chi tiết chuẩn hóa âm thanh đầu vào, cách trích 25 hidden states qua \texttt{s3prl}, định dạng điểm suy luận và lý do thiết kế.]}
+\textbf{Chi tiết cài đặt bài báo không nêu và lý do thiết kế:}
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=2pt]
+  \item \textbf{Siêu tham số và phép tổng trong SEA:} Bài báo chỉ nêu tên SEA~\cite{guragain2024svdd} mà không ghi chi tiết cấu trúc. Mã gốc xếp 25 tầng ẩn của \texttt{wavlm\_large} trong S3PRL (1 tầng chiếu sau CNN và 24 tầng Transformer, bước nhảy 320 mẫu $\approx 20\text{ ms}$, có chuẩn hóa \texttt{layer\_norm} theo câu và đặt \texttt{feature\_grad\_mult = 0}, \texttt{layerdrop = 0}) thành tensor $(B, 25, T, 1024)$, nén qua \texttt{AdaptiveAvgPool2d(1)}, đi qua hai tầng tuyến tính không hệ số tự do ($25 \to 8 \to 25$, tỷ lệ nén $\lfloor 25/3 \rfloor = 8$) kèm \texttt{ReLU} và \texttt{Sigmoid}, sau đó nhân trọng số và \textbf{cộng tổng} (\texttt{torch.sum}) thay vì chuẩn hóa \texttt{softmax}. Thiết kế này cho phép nhiều tầng trung gian đồng thời giữ trọng số lớn thay vì triệt tiêu nhau.
+  \item \textbf{Độ dài âm thanh khi suy luận (\texttt{full} so với \texttt{4s}):} Bài báo chỉ nêu cắt/lặp 4 giây ở giai đoạn huấn luyện (Mục~IV-B), không nêu độ dài khi suy luận trên CtrSVDD. Mã gốc (\texttt{eval.py}, \texttt{easy\_inference\_demo.py}) đọc âm thanh 16~kHz đơn kênh bằng \texttt{librosa.load} và mặc định \texttt{test\_mode='full'} (giữ nguyên toàn bộ độ dài, \texttt{batch\_size = 1}, không tăng cường dữ liệu) để tránh cắt mất đoạn chứa dấu vết giả mạo; chỉ lặp tuần hoàn hoặc cắt từ đầu về 64.000 mẫu khi bật \texttt{4s}.
+  \item \textbf{Điểm cần lưu ý và điều chỉnh khi tái lập:} Trong mã gốc, \texttt{SSLModel.forward} tự cắt \texttt{x[:, :, 0]} với đầu vào 3 chiều nhưng lại gọi \texttt{self.model.train()} khi thiết bị dữ liệu khác thiết bị mô hình (dễ bật nhầm dropout lúc đánh giá); hàm nạp checkpoint lọc khóa im lặng không báo khóa thiếu; và \texttt{eval.py} mở file điểm ở chế độ ghi nối (\texttt{"a"}) trong vòng lặp nên dễ tạo dòng trùng khi chạy lại. Trong bản cài đặt của nhóm (\texttt{ssl\_frontend.py}, \texttt{infer.py}), các điểm này được chuẩn hóa: xuất trực tiếp $(B, 1024, T)$, giữ nguyên trạng thái \texttt{eval()}, báo cáo rõ khóa khớp/thiếu và ghi đè sạch file điểm định dạng \texttt{<filename> <score>} (loại bỏ \texttt{NaN}/\texttt{Inf}) để giao thẳng cho HM4.
 \end{itemize}

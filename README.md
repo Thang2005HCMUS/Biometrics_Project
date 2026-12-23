@@ -83,7 +83,7 @@ Kaggle đã cài sẵn `torch` và `torchaudio` hỗ trợ CUDA. Trong notebook 
 pip install -q gdown soundfile librosa s3prl>=0.4.15
 ```
 
-> **Phương án dự phòng:** Nếu `s3prl` gặp xung đột phiên bản trên Kaggle, `WavLMSSLFrontend` hỗ trợ `backbone_provider="auto"` (tự động chuyển sang `TorchaudioWavLMWrapper` dùng `torchaudio.pipelines.WAVLM_LARGE`, vẫn trích đủ 25 tầng đặc trưng `(B, 1024, T)`).
+> **Xác minh thực tế trên Kaggle (`GPU T4`, `Python 3.13.16`, `torch/torchaudio 2.11.0+cu130`, `s3prl 0.4.18`):** `torchaudio >= 2.2` đã loại bỏ `set_audio_backend` và `torchaudio.sox_effects`, còn `torch >= 2.6` đổi mặc định `weights_only=True`. `WavLMSSLFrontend` đã tích hợp sẵn cơ chế nạp trực tiếp `s3prl.upstream.wavlm.hubconf.wavlm_large`, shim tương thích `ensure_torchaudio_s3prl_compat()` và context `weights_only=False` nên nạp khớp 100% checkpoint tác giả trên Kaggle mà không cần hạ phiên bản PyTorch. Nếu `s3prl` vẫn không khả dụng, `backbone_provider="auto"` sẽ tự chuyển sang dự phòng `TorchaudioWavLMWrapper` (`torchaudio.pipelines.WAVLM_LARGE`).
 
 ---
 
@@ -150,7 +150,7 @@ python -m src.stage4_model.infer \
 
 *(HM4 phụ trách tổng hợp trạng thái toàn nhóm trước khi nộp.)*
 
-* **[HM5 – Suy luận]:** Đã hoàn thành khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, 11 unit test trong `tests/test_stage4_infer_hm5.py`, notebook `notebooks/05_demo.ipynb` và phần hướng dẫn cài đặt + lệnh demo trong `README.md`. Việc còn lại: chạy xác nhận `05_demo.ipynb` trên Kaggle GPU và viết `code_hm5.tex`, `plan_hm5.tex`.
+* **[HM5 – Suy luận]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, 12 unit test trong `tests/test_stage4_infer_hm5.py`, phần hướng dẫn cài đặt + lệnh demo trong `README.md`, báo cáo `code_hm5.tex` & `plan_hm5.tex`, và đã kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4 (nạp khớp `1.050/1.050` khóa checkpoint `WavLM_Nes2Net_X_seed42.pt`, chấm điểm 5 mẫu `bona fide` + 5 mẫu `spoof` `A09`–`A13`, xuất file điểm đạt `[PASS]` chuẩn cho HM4). Việc còn lại (Ngày 9–10): review chéo PR của HM4, ghép back-end tự viết của HM1 và ghép báo cáo PDF hoàn chỉnh khi đủ 5 thành viên.
 
 ---
 

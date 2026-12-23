@@ -1,21 +1,60 @@
 % ==============================================================================
 % Phần 3 (Kế hoạch đến cuối kỳ) - Phụ trách: HM5 (Nguyễn Tấn Tài)
 % Nội dung:
-%   1. Kịch bản video demo (5--10 phút, mã commit, môi trường/lệnh/DET, 1 bona
-%      fide + 1 spoof + >=1 mẫu sai kèm giải thích, làm rõ không có enrollment,
-%      tuân thủ giấy phép & ẩn danh ca sĩ, chỉ chia sẻ GV/TA)
-%   2. Phân công và mốc thời gian theo tuần của giai đoạn đồ án cuối kỳ
-%   3. Rủi ro (s3prl/torch, GPU Kaggle, thiếu audio train/dev, hết giờ GPU) và
-%      phương án dự phòng
+%   1. Kịch bản video demo dự kiến (đủ yêu cầu đề đồ án & kế hoạch v2)
+%   2. Phân công và mốc thời gian theo tuần (4 tuần, ngày cụ thể theo lịch Moodle)
+%   3. Bảng rủi ro và phương án dự phòng
+% Ngân sách độ dài: ~0,8--0,9 trang để toàn Mục 3 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
 \subsection{Kịch bản video demo, lộ trình theo tuần và quản lý rủi ro (HM5)}
 
-\textbf{Kịch bản video demo dự kiến:}
-\textit{[HM5 điền kịch bản chi tiết 5--10 phút đáp ứng đủ yêu cầu đề đồ án: hiển thị mã commit, trình bày môi trường/lệnh chạy/kết quả và đường DET sinh từ mã nguồn, chấm điểm mẫu bona fide, spoof và tối thiểu một trường hợp hệ thống quyết định sai kèm giải thích; nêu rõ quy định bản quyền dữ liệu và quyền riêng tư.]}
+\textbf{Kịch bản video demo dự kiến (thời lượng 5--10 phút):}
+Video quay màn hình tối thiểu 1080p có thuyết minh tiếng Việt (khuyến khích kèm phụ đề), thực hiện trên đúng commit nộp đồ án và \textbf{hiển thị mã commit} (\texttt{git rev-parse HEAD}) ở đầu video. Do bài toán chống giả mạo giọng hát không có bước đăng ký người dùng (\textit{enrollment}) như nhận dạng người nói, phần demo tập trung vào bài toán phân loại giọng thật (\textit{bona fide}) và giọng giả (\textit{spoof}) theo ngưỡng quyết định đã chọn cố định trên tập \texttt{dev}. Nội dung dự kiến gồm 5 phần:
+\begin{enumerate}[leftmargin=1.5em, topsep=2pt, itemsep=1.5pt]
+  \item \textbf{Giới thiệu ngắn ($\sim$1 phút):} Bài toán chống giả mạo giọng hát trên CtrSVDD~\cite{zang2024ctrsvdd} và kiến trúc WavLM + SEA + Nes2Net-X~\cite{liu2025nes2net}.
+  \item \textbf{Môi trường và cài đặt ($\sim$1 phút):} Hiển thị cấu hình máy/Kaggle GPU, các bước cài đặt theo \texttt{README.md} và chạy kiểm thử nhanh \texttt{pytest}.
+  \item \textbf{Chạy thực nghiệm chính và kết quả ($\sim$2--3 phút):} Thực thi lệnh suy luận và đánh giá từ kho mã nguồn (phần chạy dài được tua nhanh có ghi rõ thời lượng bỏ qua, không cắt ghép số liệu); hiển thị bảng EER, FAR/FRR, TAR@FAR và đường cong DET sinh trực tiếp từ mã nguồn, đối chiếu với kết quả báo cáo và bài báo.
+  \item \textbf{Demo phân loại mẫu thật, mẫu giả và trường hợp sai ($\sim$2--3 phút):} Chạy suy luận trực tiếp trên tối thiểu \textbf{một mẫu \textit{bona fide}}, \textbf{một mẫu \textit{spoof}} và \textbf{ít nhất một mẫu hệ thống quyết định sai} (ưu tiên mẫu tấn công khó như \texttt{A12}), hiển thị điểm số, nhãn dự đoán theo ngưỡng \texttt{dev} và giải thích nguyên nhân sai sót.
+  \item \textbf{Tóm tắt phần mở rộng ($\sim$1 phút):} Điểm qua kết quả thí nghiệm kiểm chứng hai hạn chế (cắt tầng Transformer và đánh giá \textit{cross-dataset} trên In-the-Wild~\cite{muller2022inthewild}).
+\end{enumerate}
+\textbf{Quy định dữ liệu và quyền riêng tư:} Chỉ sử dụng mẫu âm thanh công khai từ CtrSVDD tuân thủ giấy phép \texttt{CC BY-NC-ND 4.0}; trên màn hình chỉ hiển thị \textbf{mã file}, không nêu danh tính ca sĩ. Video được tải lên Google Drive/OneDrive, ghi liên kết trong \texttt{url.txt} và \textbf{chỉ chia sẻ quyền xem cho giảng viên và TA}.
 
-\textbf{Phân công và mốc thời gian theo tuần đến hạn nộp đồ án:}
-\textit{[HM5 điền bảng lộ trình theo tuần từ sau Seminar 2 đến hạn nộp đồ án cuối kỳ.]}
+\textbf{Phân công và mốc thời gian theo tuần (giai đoạn đồ án cuối kỳ):}
+Lộ trình dự kiến triển khai trong 4 tuần sau Seminar 2 (ngày cụ thể cập nhật theo hạn nộp chính thức trên Moodle), tóm tắt tại Bảng~\ref{tab:weekly_plan}.
 
-\textbf{Rủi ro và phương án dự phòng:}
-\textit{[HM5 điền bảng rủi ro (tương thích \texttt{s3prl}/\texttt{torch} trên Kaggle, giới hạn GPU, thiếu 4 bộ audio trong train/dev, hạn mức giờ GPU) và phương án dự phòng tương ứng.]}
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{1.4cm} Y p{3.6cm}@{}}
+\toprule
+\textbf{Tuần} & \textbf{Công việc trọng tâm theo hạng mục} & \textbf{Sản phẩm đầu ra} \\
+\midrule
+Tuần 1 & HM1 hoàn thiện back-end \texttt{Nes2Net}/\texttt{Nes2Net-X} và đối chiếu trọng số; HM3 hoàn thiện bộ dữ liệu CtrSVDD và tập \textit{In-the-Wild}; HM5 ghép luồng suy luận với back-end tự viết; HM2, HM4 rà soát huấn luyện và đánh giá. & Pipeline hợp nhất 5 hạng mục chạy thông trên CPU và Kaggle GPU. \\
+Tuần 2 & HM5 và HM4 chạy suy luận, tính EER, FAR/FRR, TAR@FAR, đường DET trên hai giao thức CtrSVDD (chọn ngưỡng trên \texttt{dev}, áp lên \texttt{test}; đối chiếu đa seed 4, 42, 420); HM2 chạy huấn luyện thu nhỏ và ghi nhận log. & Bảng kết quả tái lập cốt lõi, đường DET và phân tích sai khác với bài báo. \\
+Tuần 3 & Thực hiện thí nghiệm mở rộng: HM1 cắt tỉa tầng Transformer của WavLM; HM4 phân tích lỗi chi tiết theo từng tấn công (trọng tâm \texttt{A12}); HM2 chạy ablation và khảo sát siêu tham số; HM3 đánh giá \textit{cross-dataset} trên \textit{In-the-Wild}; HM5 chọn mẫu cho video demo. & Bộ số liệu kiểm chứng hai hạn chế và đánh giá hướng cải tiến. \\
+Tuần 4 & Cả nhóm viết và rà soát chéo báo cáo cuối kỳ; HM5 ghép báo cáo LaTeX và cùng nhóm quay, biên tập video demo 1080p; kiểm tra chạy lại toàn bộ theo \texttt{README.md}, đóng gói \texttt{Source/}, \texttt{Report.pdf}, \texttt{url.txt} và tập dượt vấn đáp. & Nộp đầy đủ gói đồ án cuối kỳ và chốt commit GitHub trước hạn. \\
+\bottomrule
+\end{tabularx}
+\caption{Lộ trình thực hiện và phân công dự kiến theo tuần cho giai đoạn đồ án cuối kỳ.}
+\label{tab:weekly_plan}
+\end{table}
+
+\textbf{Rủi ro và phương án dự phòng:} Các rủi ro kỹ thuật chính và biện pháp xử lý tương ứng được tổng hợp trong Bảng~\ref{tab:risks}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{4.3cm} Y@{}}
+\toprule
+\textbf{Rủi ro} & \textbf{Phương án dự phòng} \\
+\midrule
+Thư viện \texttt{s3prl} và phiên bản \texttt{torch}/\texttt{torchaudio} của tác giả không tương thích trên Kaggle & Cố định phiên bản trong \texttt{requirements.txt}, nạp trực tiếp \texttt{wavlm\_large} kèm lớp vá tương thích; nếu vẫn lỗi thì tách mã định nghĩa WavLM (PyTorch/\texttt{torchaudio}) giữ nguyên bước chuẩn hóa âm thanh và 25 tầng đặc trưng rồi nạp trọng số từ checkpoint tác giả. \\
+GPU Kaggle không đủ tài nguyên huấn luyện theo cấu hình bài báo (batch 34, 75 epoch) & Sử dụng checkpoint công bố của tác giả để tái lập và đối chiếu đầy đủ trên tập kiểm thử; ở phần huấn luyện tự chạy và ablation thì thu nhỏ quy mô dữ liệu/số epoch và giải trình rõ thay đổi trong báo cáo. \\
+Thiếu file âm thanh trong tập \texttt{train} và \texttt{dev} (4 bộ Oniku, Ofuton, Kiritan, JVS-MuSiC do bản quyền) & Ưu tiên đầy đủ tập \texttt{test} (Zenodo~12703261); tải bổ sung 4 bộ còn thiếu bằng script \texttt{SVDD\_Utils} hoặc chọn ngưỡng quyết định trên phần \texttt{dev} hiện có và nêu rõ giới hạn trong báo cáo. \\
+Hết hạn mức giờ GPU miễn phí Kaggle ($\sim$30 giờ/tuần/tài khoản) & Kiểm tra cú pháp và chạy toàn bộ unit test (\texttt{pytest}) trên CPU cá nhân bằng dữ liệu giả trước khi đưa lên GPU; chia sẻ lịch chạy giữa các tài khoản thành viên và lưu trung gian checkpoint/file điểm. \\
+\bottomrule
+\end{tabularx}
+\caption{Các rủi ro dự kiến và phương án dự phòng trong quá trình triển khai.}
+\label{tab:risks}
+\end{table}
