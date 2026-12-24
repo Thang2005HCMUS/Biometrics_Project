@@ -1,0 +1,157 @@
+% ==============================================================================
+% Báo cáo Seminar 2: Chuẩn bị thực nghiệm - Môn Sinh trắc học
+% Nhóm 2 - Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM
+% Template thống nhất theo Seminar 1 (Biometrics_Seminar1.pdf)
+%
+% Hướng dẫn biên dịch (Overleaf / TeX Live / TinyTeX):
+%   pdflatex main.tex
+%   bibtex main
+%   pdflatex main.tex
+%   pdflatex main.tex
+%
+% Lưu ý giới hạn số trang theo đề Seminar 2:
+%   - Nội dung chính (Mục 1 đến Mục 3): 4--6 trang.
+%   - Không tính: Trang bìa, Tài liệu tham khảo (Mục 4) và Phụ lục (Mục 5).
+%   - Tên file PDF nộp bài:
+%     Nhom02_23122011_23122012_23122050_23122051_23122054_Seminar2.pdf
+% ==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% --- Ngôn ngữ & mã hóa tiếng Việt (khớp template Seminar 1) ---
+\usepackage[utf8]{inputenc}
+\usepackage[utf8]{vietnam}
+
+% --- Bố cục trang ---
+\usepackage[
+  top=2.5cm,
+  bottom=2.5cm,
+  left=2.5cm,
+  right=2.5cm,
+  headheight=34pt,
+  headsep=0.7cm
+]{geometry}
+
+% --- Toán học, hình ảnh, bảng biểu ---
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+% --- Header / Footer & số trang ---
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+
+% --- Trích dẫn IEEE (đánh số mục Tài liệu tham khảo như Seminar 1) ---
+\usepackage{cite}
+\usepackage[numbib,notlot,notlof,nottoc]{tocbibind}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+
+% --- Liên kết & URL ---
+\usepackage[
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue!75!black
+]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_}
+
+% --- Căn khoảng cách đoạn & bảng ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Cấu hình Header & Footer khớp Biometrics_Seminar1.pdf ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{%
+  \begin{tabular}{@{}c@{\hspace{0.3cm}}l@{}}
+    \raisebox{-0.35\height}{\includegraphics[height=1.0cm]{images/hcmus-logo.png}} &
+    \begin{tabular}{@{}l@{}}
+      {\small\ttfamily Trường Đại Học Khoa học Tự Nhiên, TP Hồ Chí Minh} \\
+      {\small\ttfamily Khoa Công nghệ thông tin}
+    \end{tabular}
+  \end{tabular}%
+}
+\fancyfoot[L]{{\footnotesize\ttfamily SEMINAR 2: CHUẨN BỊ THỰC NGHIỆM - MÔN SINH TRẮC HỌC}}
+\fancyfoot[R]{{\footnotesize\ttfamily Trang \thepage/\pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ==============================================================================
+\begin{document}
+
+% --- 1. Trang bìa (không đánh số trang) ---
+\input{sections/titlepage}
+
+% Bắt đầu đánh số trang từ nội dung chính
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% Tùy chọn: bỏ comment 2 dòng dưới nếu nhóm muốn có Mục lục như Seminar 1
+% (Lưu ý: Seminar 2 giới hạn 4--6 trang nội dung; cân nhắc để không chiếm trang)
+% \tableofcontents
+% \newpage
+
+% ==============================================================================
+% PHẦN 1: THIẾT LẬP THỰC NGHIỆM (Dự kiến ~2 trang)
+% Thứ tự \input bám theo mục 3.2 của đề Seminar 2:
+%   HM1 (Tóm tắt phương pháp; cách thực hiện; phản hồi TA Seminar 1)
+%   -> HM3 (Phạm vi tái lập; bộ dữ liệu; baseline AASIST)
+%   -> HM4 (Giao thức đánh giá; độ đo)
+%   -> HM2 (Môi trường, seed; thay đổi so với bài báo)
+% ==============================================================================
+\section{THIẾT LẬP THỰC NGHIỆM}
+
+\input{sections/setup_hm1}
+\input{sections/setup_hm3}
+\input{sections/setup_hm4}
+\input{sections/setup_hm2}
+
+% ==============================================================================
+% PHẦN 2: ĐỌC HIỂU MÃ NGUỒN GỐC (Dự kiến 1,5--2 trang)
+% Mỗi hạng mục ghi đủ: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% HM4 phụ trách rà soát và ghép thống nhất phần này trước khi nộp.
+% ==============================================================================
+\section{ĐỌC HIỂU MÃ NGUỒN GỐC}
+
+\input{sections/code_hm1}
+\input{sections/code_hm2}
+\input{sections/code_hm3}
+\input{sections/code_hm4}
+\input{sections/code_hm5}
+
+% ==============================================================================
+% PHẦN 3: KẾ HOẠCH ĐẾN CUỐI KỲ (Dự kiến 1,5--2 trang)
+% ==============================================================================
+\section{KẾ HOẠCH ĐẾN CUỐI KỲ}
+
+\input{sections/plan_hm1}
+\input{sections/plan_hm4}
+\input{sections/plan_hm2}
+\input{sections/plan_hm3}
+\input{sections/plan_hm5}
+
+% ==============================================================================
+% PHẦN 4: TÀI LIỆU THAM KHẢO CHUẨN IEEE (Không tính vào 4--6 trang nội dung)
+% HM1 phụ trách quản lý & rà soát references.bib
+% ==============================================================================
+\newpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% ==============================================================================
+% PHẦN 5: PHỤ LỤC (Không tính vào 4--6 trang nội dung)
+% HM4 cập nhật bảng phân công thực tế & khai báo AI trước khi nộp
+% ==============================================================================
+\newpage
+\section{PHỤ LỤC}
+\input{sections/appendix}
+
+\end{document}
