@@ -387,6 +387,14 @@ def evaluate_score_file(
             by_dataset[ds_name] = entry
 
     far_list = tuple(float(t) for t in far_targets)
+    spoof_atks_present = {
+        rec.attack_id for rec, _ in subset_wo_ace if rec.label == 0 and rec.attack_id != "-"
+    }
+    attack_list_for_eval: Optional[Sequence[str]] = (
+        DEFAULT_CTRSVDD_TEST_ATTACKS
+        if any(atk in spoof_atks_present for atk in DEFAULT_CTRSVDD_TEST_ATTACKS)
+        else None
+    )
     res_wo_ace = evaluate_subset(
         subset_wo_ace,
         far_targets=far_list,
@@ -396,7 +404,7 @@ def evaluate_score_file(
         prior=prior,
         cost_fn=cost_fn,
         include_attack_breakdown=True,
-        attack_list=DEFAULT_CTRSVDD_TEST_ATTACKS,
+        attack_list=attack_list_for_eval,
     )
     res_w_ace = evaluate_subset(
         subset_w_ace,

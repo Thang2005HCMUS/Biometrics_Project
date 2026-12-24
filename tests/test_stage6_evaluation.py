@@ -1,8 +1,13 @@
+import contextlib
+import copy
+import io
 import json
 import os
 import tempfile
 import unittest
 import numpy as np
+
+from main import build_pipeline_from_config, load_config
 
 from src.stage6_evaluation import (
     DefaultSpoofingMetrics,
@@ -180,6 +185,58 @@ class TestSpoofingMetrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             compute_far_frr([1.0, 2.0], [0.0, 0.5], float("nan"))
 
+    def test_eer_mindcf_metrics_wrapper_methods_and_pipeline_integration(self) -> None:
+        rng = np.random.default_rng(7)
+        dev_pos = rng.normal(loc=2.0, scale=0.8, size=200)
+        dev_neg = rng.normal(loc=-1.0, scale=0.8, size=200)
+        pos = rng.normal(loc=2.0, scale=0.8, size=200)
+        neg = rng.normal(loc=-1.0, scale=0.8, size=200)
+
+        metrics = create_metrics("eer_mindcf", prior=0.5, cost_fn=1.0)
+        self.assertIsInstance(metrics, EERMinDCFMetrics)
+
+        eer, thr = metrics.compute_eer_with_threshold(pos, neg)
+        self.assertAlmostEqual(eer, metrics.compute_eer(pos, neg), places=12)
+
+        far, frr = metrics.compute_far_frr(pos, neg, thr)
+        self.assertGreaterEqual(far, 0.0)
+        self.assertGreaterEqual(frr, 0.0)
+
+        dcf_default = metrics.compute_mindcf(pos, neg)
+        dcf_weighted = metrics.compute_mindcf(pos, neg, prior=0.2, cost_fn=2.0)
+        self.assertIsInstance(dcf_default, float)
+        self.assertIsInstance(dcf_weighted, float)
+
+        tar_map = metrics.compute_tar_at_far(
+            pos,
+            neg,
+            far_targets=(0.05, 0.01),
+            dev_pos_scores=dev_pos,
+            dev_neg_scores=dev_neg,
+        )
+        self.assertEqual(tar_map[0.05]["threshold_source"], "dev_calibrated")
+
+        det_far, det_frr, det_thr = metrics.compute_det_curve(pos, neg)
+        self.assertEqual(det_far.shape, det_frr.shape)
+        self.assertEqual(det_far.shape, det_thr.shape)
+
+        # Kiểm tra lắp ghép chéo Stage 6 thật ("eer_mindcf") vào pipeline mặc định qua main.py
+        cfg = copy.deepcopy(load_config("config/default.json"))
+        cfg["evaluation"]["metrics"] = {
+            "kind": "eer_mindcf",
+            "params": {"prior": 0.5, "cost_fn": 1.0},
+        }
+        pipeline = build_pipeline_from_config(cfg)
+        self.assertIsInstance(pipeline.metrics, EERMinDCFMetrics)
+        score_pos = pipeline.run_inference("bonafide.flac")
+        score_neg = pipeline.run_inference("spoof.flac")
+        pipe_eer, pipe_dcf = pipeline.metrics.evaluate(
+            np.array([score_pos], dtype=np.float32),
+            np.array([score_neg], dtype=np.float32),
+        )
+        self.assertTrue(0.0 <= pipe_eer <= 1.0)
+        self.assertTrue(0.0 <= pipe_dcf <= 1.0)
+
 
 class TestEvaluatePipeline(unittest.TestCase):
     """Unit tests cho evaluate.py: đọc file, kiểm tra thiếu mẫu, dev args, giao thức CtrSVDD."""
@@ -341,10 +398,11 @@ class TestEvaluatePipeline(unittest.TestCase):
                     dev_scores_path=None,
                     dev_labels_path=dev_labels_path,
                 )
-            with self.assertRaises(SystemExit) as cm:
-                evaluate_cli_main(
-                    ["--scores", test_scores_path, "--labels", test_labels_path, "--dev_scores", dev_scores_path]
-                )
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as cm:
+                    evaluate_cli_main(
+                        ["--scores", test_scores_path, "--labels", test_labels_path, "--dev_scores", dev_scores_path]
+                    )
             self.assertNotEqual(cm.exception.code, 0)
 
     def test_format_report_explicitly_warns_when_no_dev_set(self) -> None:
@@ -460,6 +518,31 @@ class TestEvaluatePipeline(unittest.TestCase):
             self.assertEqual(res["dev_calibration"]["n_samples"], 20)
             report = format_report(res)
             self.assertIn("[CANH BAO] Tap Dev thieu 10/30 mau nhan!", report)
+
+    def test_evaluate_dev_protocol_auto_discovers_attacks_and_cli_json_out(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _, _, dev_scores_path, dev_labels_path = self._create_synthetic_files(tmpdir)
+            json_out = os.path.join(tmpdir, "nested", "dev_eval.json")
+            stdout_buf = io.StringIO()
+            with contextlib.redirect_stdout(stdout_buf):
+                evaluate_cli_main(
+                    [
+                        "--scores",
+                        dev_scores_path,
+                        "--labels",
+                        dev_labels_path,
+                        "--model_label",
+                        "DevCheck",
+                        "--json_out",
+                        json_out,
+                    ]
+                )
+            self.assertTrue(os.path.isfile(json_out))
+            with open(json_out, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            by_atk = saved["protocols"]["wo_acesinger"]["by_attack"]
+            self.assertIn("A01", by_atk)
+            self.assertIn("DevCheck", stdout_buf.getvalue())
 
 
 if __name__ == "__main__":
