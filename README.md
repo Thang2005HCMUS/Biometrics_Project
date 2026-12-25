@@ -236,8 +236,8 @@ python -m src.stage4_model.infer \
 
 | Thành viên | MSSV | Hạng mục | Nhánh Git | Review chéo | Tỷ lệ dự kiến |
 |---|---|---|---|---|---|
-| Đoàn Hải Nam | 23122011 | HM1 – Mô hình (`Nes2Net`, `Nes2Net-X`) | `23122011-Dev` | HM5 | 20% |
-| Đoàn Quang Thắng | 23122051 | HM2 – Huấn luyện (`train`, `focal_loss`) | `23122051-Dev` | HM1 | 20% |
+| Đoàn Quang Thắng | 23122051 | HM1 – Mô hình (`Nes2Net`, `Nes2Net-X`) | `23122051-Dev` | HM5 | 20% |
+| Đoàn Hải Nam | 23122011 | HM2 – Huấn luyện (`train`, `focal_loss`) | `23122011-Dev` | HM1 | 20% |
 | Lê Thái Ngọc | 23122012 | HM3 – Dữ liệu (`CtrSVDD`, `RawBoost`) | `23122012-data` | HM2 | 20% |
 | Kpuih Thuing | 23122054 | HM4 – Đánh giá (`EER`, `TAR@FAR`, `DET`) | `23122054-hm4-eval` | HM3 | 20% |
 | Nguyễn Tấn Tài | 23122050 | HM5 – Suy luận (`WavLM + SEA`, `infer`) | `23122050-hm5-infer` | HM4 | 20% |
