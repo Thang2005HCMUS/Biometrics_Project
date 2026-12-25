@@ -1,11 +1,15 @@
 % ==============================================================================
 % Phần 3 (Kế hoạch đến cuối kỳ) - Phụ trách: HM4 (Kpuih Thuing)
-% Nội dung: Hạn chế 2 - yếu với tấn công A12, kế hoạch phân tích lỗi theo từng
-%           loại tấn công trên CtrSVDD.
+% Ngân sách độ dài: ~0,3 trang.
 % ==============================================================================
 
 \subsection{Kiểm chứng hạn chế 2 và phân tích lỗi theo loại tấn công (HM4)}
-% TODO(HM4): Phát biểu rõ Hạn chế 2 (hiệu năng suy giảm trước tấn công A12 /
-% vocoder khó trên CtrSVDD) và kế hoạch phân tích EER / phân bố điểm theo từng
-% loại tấn công.
-\textit{[HM4 điền: Hạn chế~2 (mô hình yếu trước tấn công A12) và kế hoạch thiết kế thí nghiệm phân tích lỗi chi tiết theo từng loại tấn công trên CtrSVDD.]}
+
+\textbf{Hạn chế 2 (tiếp nối Seminar 1):} Ở Bảng~III~\cite{liu2025nes2net}, mọi mô hình đều yếu với \texttt{A12} (\textit{DiffSinger} dùng bộ giải mã khuếch tán~\cite{zang2024ctrsvdd}): AASIST ($C=32$) là $5{,}65\%$, Res2Net $4{,}45\%$, còn hai biến thể Nes2Net ($5{,}00\%$, $4{,}99\%$) có EER trên \texttt{A12} gấp khoảng 2 đến 8 lần các tấn công còn lại (\texttt{A11}: $2{,}40\%$/$2{,}09\%$, \texttt{A10}: $0{,}76\%$/$0{,}63\%$).
+
+\textbf{Kế hoạch kiểm chứng:} Dùng \texttt{evaluate.py} trên giao thức chính CtrSVDD (ngưỡng chọn trên \texttt{dev}):
+\begin{enumerate}[leftmargin=1.4em, topsep=1pt, itemsep=1pt]
+  \item Tách EER, minDCF, FAR tại ngưỡng \texttt{dev} và đường DET theo từng mã \texttt{A09}--\texttt{A13} trên checkpoint công bố (seed~42, 420) và mô hình tự huấn luyện (tác giả không công bố seed~4 nên nhóm phải tự huấn luyện).
+  \item Vẽ phân bố điểm \textit{bona fide} so với \texttt{A09}--\texttt{A13} để đo mức chồng lấp (EER từng tấn công dùng ngưỡng riêng nên EER cao ở \texttt{A12} do phân bố điểm chồng lấp).
+  \item Trích mẫu \texttt{A12} có điểm cao nhất (\textit{false accept}) để khảo sát và chọn mẫu sai cho video demo (HM5); nếu thử ghép nhánh pha (đề xuất Seminar 1), đo lại EER của \texttt{A12} và TAR@1\%FAR toàn tập.
+\end{enumerate}

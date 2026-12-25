@@ -25,10 +25,10 @@ import argparse
 import json
 import math
 import os
-from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 import numpy as np
 
+from src.data.protocol import CtrSVDDRecord, load_protocol
 from .metrics import (
     compute_eer,
     compute_eer_by_attack,
@@ -48,15 +48,9 @@ BASELINE_AASIST = {
 DEFAULT_CTRSVDD_TEST_ATTACKS = ("A09", "A10", "A11", "A12", "A13")
 
 
-@dataclass(frozen=True)
-class LabelRecord:
-    """Một bản ghi nhãn trong file protocol CtrSVDD."""
-
-    datasetname: str
-    singer_id: str
-    filename: str
-    attack_id: str
-    label: int  # 1 = bona fide, 0 = spoof
+# Tái sử dụng trực tiếp cấu trúc bản ghi chuẩn 6 cột từ HM3 (`src/data/protocol.py`),
+# giữ alias `LabelRecord` để tương thích ngược hoàn toàn với các test và notebook HM4/HM5.
+LabelRecord = CtrSVDDRecord
 
 
 def load_score_file(
@@ -116,39 +110,11 @@ def load_score_file(
 
 
 def load_ctrsvdd_labels(label_path: str) -> List[LabelRecord]:
-    """Đọc file nhãn CtrSVDD 6 cột: `datasetname index filename - atkID label`.
+    """Đọc file nhãn CtrSVDD 6 cột thông qua `src.data.protocol.load_protocol` (HM3).
 
     Quy ước nhãn: `bonafide` -> 1, `deepfake` / `spoof` -> 0.
     """
-    records: List[LabelRecord] = []
-    with open(label_path, "r", encoding="utf-8") as f:
-        for line_no, raw_line in enumerate(f, start=1):
-            line = raw_line.strip()
-            if not line:
-                continue
-            parts = line.split()
-            if len(parts) < 6:
-                raise ValueError(
-                    f"Dòng {line_no} trong '{label_path}' thiếu cột (cần 6 cột): {raw_line!r}"
-                )
-            datasetname, singer_id, filename, _, attack_id, label_str = parts[:6]
-            label_norm = label_str.strip().lower()
-            if label_norm in ("bonafide", "bona_fide", "real", "1"):
-                label = 1
-            elif label_norm in ("deepfake", "spoof", "fake", "0"):
-                label = 0
-            else:
-                raise ValueError(f"Nhãn không hợp lệ tại dòng {line_no}: {label_str!r}")
-            records.append(
-                LabelRecord(
-                    datasetname=datasetname,
-                    singer_id=singer_id,
-                    filename=os.path.splitext(filename)[0],
-                    attack_id=attack_id,
-                    label=label,
-                )
-            )
-    return records
+    return load_protocol(label_path)
 
 
 def align_scores_and_labels(
@@ -495,21 +461,30 @@ def format_report(results: Dict[str, Any]) -> str:
         )
     lines.append("-" * 72)
 
+    is_partial = results.get("missing_label_count", 0) > 0
     for proto_key, proto_title in [
         ("wo_acesinger", "Khong co ACESinger, bo A14 (Giao thuc chinh)"),
         ("w_acesinger", "Co ACESinger, bo A14"),
     ]:
         p = results["protocols"][proto_key]
-        base = results["baseline_aasist"][proto_key]
-        diff_pp = p["eer_percent"] - base["best_eer_percent"]
+        if is_partial:
+            baseline_line = (
+                "  So voi Baseline AASIST (C=32): khong so sanh do dang danh gia tren tap con (--allow_partial)."
+            )
+        else:
+            base = results["baseline_aasist"][proto_key]
+            diff_pp = p["eer_percent"] - base["best_eer_percent"]
+            baseline_line = (
+                f"  So voi Baseline AASIST (C=32): {base['best_eer_percent']:.2f}% best "
+                f"({base['mean_eer_percent']:.2f}% mean) -> chenh lech {diff_pp:+.2f} diem %"
+            )
         lines.append(
             f"[{proto_title}]"
             f"\n  So mau: {p['n_samples']} ({p['n_singers']} ca si | "
             f"{p['n_bonafide']} bona fide, {p['n_spoof']} spoof)"
             f"\n  EER:    {p['eer_percent']:.4f}%  (threshold={p['eer_threshold']:.6f})  "
             f"| minDCF: {p['mindcf']:.6f}"
-            f"\n  So voi Baseline AASIST (C=32): {base['best_eer_percent']:.2f}% best "
-            f"({base['mean_eer_percent']:.2f}% mean) -> chenh lech {diff_pp:+.2f} diem %"
+            f"\n{baseline_line}"
         )
         if "dev_threshold_applied" in p:
             dt = p["dev_threshold_applied"]

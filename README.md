@@ -177,7 +177,62 @@ Upload thư mục `ctrsvdd_mini_shared/` thành **Kaggle Dataset ở chế độ
 
 ### 5.2. Đánh giá *(HM4)*
 
-*(HM4 phụ trách hoàn thiện hướng dẫn chi tiết; lệnh CLI hiện đã khả dụng qua `python -m src.stage6_evaluation.evaluate --scores <test_scores.txt> --labels <test.txt> [--dev_scores <dev_scores.txt> --dev_labels <dev.txt>] --det_out <det.png>`.)*
+#### a) Đánh giá đầy đủ trên CtrSVDD có hiệu chuẩn ngưỡng trên phần `dev` sẵn có từ Zenodo *(khuyên dùng cho đồ án)*
+
+Do Zenodo `10467648` chỉ có sẵn **32.048 / 43.625** mẫu `dev` (toàn bộ thuộc `m4singer`, xem mục 4.2), **không dùng `--allow_partial`** vì cờ này sẽ tắt luôn kiểm tra thiếu mẫu của tập `test`. Thay vào đó, lọc riêng các dòng `m4singer` từ `dev.txt` trước rồi chấm điểm và hiệu chuẩn ngưỡng qua 3 bước:
+
+```bash
+# Bước 1: Lọc các dòng m4singer trong dev.txt -> out/dev_m4singer.txt (UTF-8 không BOM, chạy được trên Windows & Linux)
+python -c "from pathlib import Path; src = Path('/path/to/CtrSVDD/dev.txt'); dst = Path('out/dev_m4singer.txt'); dst.parent.mkdir(parents=True, exist_ok=True); dst.write_text(''.join(l for l in src.read_text(encoding='utf-8').splitlines(True) if l.startswith('m4singer ')), encoding='utf-8')"
+
+# Bước 2: Chấm điểm phần dev có sẵn bằng module suy luận HM5
+python -m src.stage4_model.infer \
+  --config config/nes2net_x.json \
+  --checkpoint /path/to/WavLM_Nes2Net_X_seed42.pt \
+  --audio_dir /path/to/CtrSVDD/dev_set \
+  --protocol_file out/dev_m4singer.txt \
+  --output_scores scores/nes2net_x_seed42_dev_m4singer.txt \
+  --test_mode full
+
+# Bước 3: Đánh giá đủ 100% tập test với ngưỡng hiệu chuẩn trên out/dev_m4singer.txt
+python -m src.stage6_evaluation.evaluate \
+  --scores scores/nes2net_x_seed42_test.txt \
+  --labels /path/to/CtrSVDD/test.txt \
+  --dev_scores scores/nes2net_x_seed42_dev_m4singer.txt \
+  --dev_labels out/dev_m4singer.txt \
+  --model_label "WavLM_Nes2Net_X (seed 42)" \
+  --det_out out/det_nes2net_x_seed42.png \
+  --json_out out/eval_nes2net_x_seed42.json
+```
+
+*(Nếu đã tải bổ sung đủ 4 bộ dữ liệu tiếng Nhật bằng `SVDD_Utils`, thay `out/dev_m4singer.txt` bằng `dev.txt` gốc.)*
+
+#### b) Đối chiếu nhanh trên file điểm tác giả hoặc tập con từ HM3/HM5
+
+```bash
+# Đối chiếu 100% file test.txt (mặc định báo lỗi nếu thiếu mẫu; không truyền dev -> chế độ oracle)
+python -m src.stage6_evaluation.evaluate \
+  --scores out/ctrsvdd_eval/nes2net_x_seed42.txt \
+  --labels out/ctrsvdd_eval/test.txt \
+  --model_label "WavLM_Nes2Net_X (seed 42)" \
+  --det_out out/ctrsvdd_eval/det_nes2net_x_seed42.png
+
+# Đánh giá trên tập con (ví dụ 10 mẫu xuất từ notebooks/05_demo.ipynb của HM5): bật --allow_partial (không so sánh với baseline AASIST)
+python -m src.stage6_evaluation.evaluate \
+  --scores out/hm5_demo_run/scores/hm5_demo_scores.txt \
+  --labels /path/to/CtrSVDD/test.txt \
+  --allow_partial
+```
+
+#### c) Chạy bộ kiểm thử đơn vị Stage 6
+
+```bash
+pytest -v tests/test_stage6_evaluation.py
+```
+
+* **Chức năng và kiểm soát dữ liệu:** `src/stage6_evaluation/evaluate.py` tái sử dụng trực tiếp bộ đọc nhãn 6 cột `src/data/protocol.py` của HM3; tính đồng thời EER, minDCF, FAR/FRR tại ngưỡng `dev`, TAR@FAR (`5%`, `1%`, `0.1%`), EER theo từng loại tấn công (`A09`–`A13` trên `test.txt` hoặc tự dò `A01`–`A08` trên `dev.txt`), tách rõ hai giao thức (`wo_acesinger` bỏ `A14` và `w_acesinger` bỏ `A14`), đối chiếu baseline **AASIST (`C = 32`)** (chỉ khi đủ 100% mẫu test) và vẽ đường cong DET trên trục probit (`--det_out`). Script từ chối `NaN`/`Inf`, báo lỗi khi có dòng trùng xung đột điểm và yêu cầu truyền đủ cả hai tham số `--dev_scores` và `--dev_labels`.
+* **Notebook đối chiếu 4 chữ số thập phân:** mở [notebooks/04_eval.ipynb](notebooks/04_eval.ipynb) (Local hoặc Kaggle) để tải & xác minh MD5 cho `test.txt` và 3 file điểm tác giả, kiểm chứng khớp **6/6 mốc EER đến 4 chữ số thập phân** với `EER_minDCF.py`, vẽ đường DET so sánh 3 mô hình và (tùy chọn) chấm trực tiếp file điểm `hm5_demo_scores.txt` của HM5 trên tập mẫu nhỏ HM3.
+* **Nguồn mã kế thừa (HM4):** công thức EER (`drop_intermediate=True`) và `minDCF` đối chiếu theo `EER_minDCF.py` của [`Liu-Tianchi/Nes2Net`](https://github.com/Liu-Tianchi/Nes2Net) (Apache-2.0 License). Phần cài đặt ROC/EER/minDCF bằng NumPy thuần (tương thích CI nhẹ không cần `scikit-learn`/`matplotlib`), chọn ngưỡng trên `dev` áp cố định sang `test`, `TAR@FAR`, vẽ DET trục probit, bộ kiểm soát file điểm và `notebooks/04_eval.ipynb` do HM4 phụ trách, có sử dụng công cụ AI hỗ trợ, khai báo trong phụ lục báo cáo.
 
 ### 5.3. Kiểm thử đơn vị và Suy luận / Demo *(HM5)*
 
@@ -224,9 +279,16 @@ python -m src.stage4_model.infer \
 
 ## 6. Trạng thái hiện tại và các việc còn lại
 
-*(HM4 phụ trách tổng hợp trạng thái toàn nhóm trước khi nộp.)*
+*(HM4 tổng hợp trạng thái thực tế của toàn nhóm tính đến giai đoạn hoàn thiện Seminar 2.)*
 
-* **[HM5 – Suy luận]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, bộ test đơn vị & tích hợp End-to-End HM5 ↔ `Nes2NetXBackend` (511.014 tham số) ↔ HM4 `evaluate.py` trong `tests/test_stage4_infer_hm5.py`, phần hướng dẫn cài đặt + lệnh demo trong `README.md`, báo cáo `code_hm5.tex` & `plan_hm5.tex`, và kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4 (nạp khớp `1.050/1.050` khóa checkpoint `WavLM_Nes2Net_X_seed42.pt`, chấm điểm 5 mẫu `bona fide` + 5 mẫu `spoof` `A09`–`A13`, xuất file điểm đạt `[PASS]` chuẩn cho HM4). Việc còn lại (Ngày 9–10): chờ HM1–HM4 điền xong 12 file `.tex` trong `Report/Seminar2/sections/` để ghép báo cáo PDF hoàn chỉnh 4–6 trang.
+* **[HM1 – Mô hình (`Đoàn Quang Thắng – 23122051`)]:** Đã hoàn thành khung modular 6 stage, GitHub Actions CI, các back-end tự cài đặt (`Nes2NetBackend`, `Nes2NetXBackend` đúng 511.014 tham số, `Nes2NetXSeLUBackend`) cùng wrapper `WavLMNes2NetModel` trong `src/stage4_model/`, 3 file cấu hình (`config/nes2net.json`, `config/nes2net_x.json`, `config/nes2net_x_selu.json`) và unit/smoke test. *Việc còn lại:* bổ sung `notebooks/01_model.ipynb`, hoàn thiện Mục 1 & Mục 7 trong `README.md`, điền 3 mục LaTeX (`setup_hm1.tex`, `code_hm1.tex`, `plan_hm1.tex`) và rà soát `references.bib`.
+* **[HM2 – Huấn luyện (`Đoàn Hải Nam – 23122011`)]:** Đã khởi tạo nhánh `23122011-Dev`. *Việc còn lại:* cài đặt `BinaryFocalLoss` thật (`src/stage5_loss/focal_loss.py`), vòng huấn luyện + `notebooks/02_train.ipynb` kèm unit test, hoàn thiện Mục 2 & 5.1 trong `README.md` và điền 3 mục LaTeX (`setup_hm2.tex`, `code_hm2.tex`, `plan_hm2.tex`).
+* **[HM3 – Dữ liệu (`Lê Thái Ngọc – 23122012`)]:** Đã hoàn thành và merge vào `main`: `LibrosaAudioReader`, `RawBoostPreprocessor` (`rawboost.py` tương thích NumPy 2.x), `src/data/` (`protocol.py`, `dataset.py`, `check_data.py`), unit test `tests/test_data.py`, `notebooks/03_data.ipynb` (sinh tập mẫu nhỏ `ctrsvdd_mini_shared/` cho Kaggle Private Dataset) và Mục 4 trong `README.md`. *Việc còn lại:* điền 3 mục LaTeX (`setup_hm3.tex`, `code_hm3.tex`, `plan_hm3.tex`).
+* **[HM4 – Đánh giá (`Kpuih Thuing – 23122054`)]:** Đã hoàn thành toàn bộ hạng mục code, notebook và phần báo cáo riêng Seminar 2 trên nhánh `23122054-hm4-eval` (code HM4 đã được gộp vào `23122051-Dev` và `23122050-hm5-infer` nhưng **chưa có trong `main`**): `EERMinDCFMetrics` (NumPy thuần cho CI nhẹ), `src/stage6_evaluation/evaluate.py` (tái sử dụng `src/data/protocol.py` của HM3, chọn ngưỡng trên `dev` áp sang `test`, kiểm soát file điểm, vẽ DET trục probit), 19 unit test trong `tests/test_stage6_evaluation.py`, `notebooks/04_eval.ipynb` (đối chiếu khớp 6/6 mốc EER 4 chữ số thập phân với tác giả + tùy chọn chấm file điểm HM5), Mục 5.2 & Mục 6 `README.md`, và 3 mục LaTeX (`setup_hm4.tex`, `code_hm4.tex`, `plan_hm4.tex`). *Việc còn lại:* merge vào `main`, rà soát ghép thống nhất Mục 2 (`ĐỌC HIỂU MÃ NGUỒN GỐC`), cập nhật bảng khai báo AI & tỷ lệ thực tế trong `appendix.tex` khi HM1–HM3 hoàn tất, và review chéo HM3.
+* **[HM5 – Suy luận (`Nguyễn Tấn Tài – 23122050`)]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, bộ test đơn vị & tích hợp End-to-End HM5 ↔ `Nes2NetXBackend` (511.014 tham số) ↔ HM4 `evaluate.py` trong `tests/test_stage4_infer_hm5.py`, phần hướng dẫn cài đặt + lệnh demo trong `README.md`, báo cáo `code_hm5.tex` & `plan_hm5.tex`, và kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4 (nạp khớp `1.050/1.050` khóa checkpoint `WavLM_Nes2Net_X_seed42.pt`, chấm điểm 5 mẫu `bona fide` + 5 mẫu `spoof` `A09`–`A13`, xuất file điểm đạt `[PASS]` chuẩn cho HM4). *Việc còn lại:* chờ HM1–HM3 điền xong 9 file `.tex` còn lại để ghép báo cáo PDF hoàn chỉnh 4–6 trang.
+* **Việc chung còn lại của cả nhóm:**
+  * *Trước hạn nộp Seminar 2:* Dọn hai file workflow rỗng `.github/workflows/latex-ci.yml` và `.github/workflows/latex-tinytex.yml` (hiện đang rỗng 0 byte nên GitHub Actions báo đỏ mỗi lần push); merge đầy đủ các nhánh vào `main` (đảm bảo lịch sử commit trên `main` có đủ cả 5 tài khoản thành viên khớp bảng phân công), hoàn thiện 9 file `.tex` của HM1–HM3 và `appendix.tex`, kiểm tra độ dài nội dung chính 4–6 trang và xuất file `Nhom02_23122011_23122012_23122050_23122051_23122054_Seminar2.pdf`.
+  * *Giai đoạn Đồ án cuối kỳ:* Chạy huấn luyện tái lập (đa seed `4`, `42`, `420`), đánh giá chuẩn chọn ngưỡng trên `dev` áp cố định sang `test`, triển khai các thí nghiệm kiểm chứng hạn chế (cắt tầng Transformer của WavLM, phân tích lỗi tấn công `A12`, ablation và *cross-dataset* trên In-the-Wild), hoàn thiện báo cáo cuối kỳ và quay video demo 1080p (5–10 phút).
 
 ---
 

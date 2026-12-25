@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 
 from main import build_pipeline_from_config, load_config
+from src.data.protocol import CtrSVDDRecord, load_protocol
 
 from src.stage6_evaluation import (
     DefaultSpoofingMetrics,
@@ -25,6 +26,7 @@ from src.stage6_evaluation import (
     select_threshold_at_far,
 )
 from src.stage6_evaluation.evaluate import (
+    LabelRecord,
     align_scores_and_labels,
     evaluate_score_file,
     filter_protocol,
@@ -342,6 +344,9 @@ class TestEvaluatePipeline(unittest.TestCase):
             self.assertIn("SyntheticNes2Net", report_text)
             self.assertIn("nguong chon tren DEV, ap len TEST", report_text)
             self.assertIn("bo A14", report_text)
+            self.assertIn("3.30% best", report_text)
+            self.assertIn("chenh lech", report_text)
+            self.assertNotIn("khong so sanh do dang danh gia tren tap con", report_text)
             json.dumps(results)
 
     def test_missing_scores_raises_by_default_and_warns_with_allow_partial(self) -> None:
@@ -378,6 +383,9 @@ class TestEvaluatePipeline(unittest.TestCase):
             report = format_report(res)
             self.assertIn("[CANH BAO]", report)
             self.assertIn("thieu 50/130", report)
+            self.assertIn("khong so sanh do dang danh gia tren tap con", report)
+            self.assertNotIn("3.30% best", report)
+            self.assertNotIn("chenh lech", report)
 
     def test_partial_dev_args_raise_error_in_api_and_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -543,6 +551,15 @@ class TestEvaluatePipeline(unittest.TestCase):
             by_atk = saved["protocols"]["wo_acesinger"]["by_attack"]
             self.assertIn("A01", by_atk)
             self.assertIn("DevCheck", stdout_buf.getvalue())
+
+    def test_reuses_hm3_protocol_records_and_loader(self) -> None:
+        self.assertIs(LabelRecord, CtrSVDDRecord)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            _, test_labels_path, _, _ = self._create_synthetic_files(tmpdir)
+            hm3_records = load_protocol(test_labels_path)
+            hm4_records = load_ctrsvdd_labels(test_labels_path)
+            self.assertEqual(hm4_records, hm3_records)
+            self.assertTrue(all(isinstance(rec, CtrSVDDRecord) for rec in hm4_records))
 
 
 if __name__ == "__main__":

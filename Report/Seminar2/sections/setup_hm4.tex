@@ -1,13 +1,15 @@
 % ==============================================================================
 % Phần 1 (Thiết lập thực nghiệm) - Phụ trách: HM4 (Kpuih Thuing)
-% Nội dung:
-%   1. Giao thức đánh giá (hai giao thức CtrSVDD có/không ACESinger, cặp
-%      bona fide/spoof, ngưỡng quyết định chọn trên tập dev và áp dụng lên test)
-%   2. Độ đo sinh trắc (EER, FAR/FRR, TAR@FAR, đường DET) và lý do lựa chọn
+% Ngân sách độ dài: ~0,45 trang.
 % ==============================================================================
 
 \subsection{Giao thức đánh giá và độ đo sinh trắc}
-% TODO(HM4): Mô tả cặp so sánh bona fide / spoof (thay cho genuine / impostor),
-% quy tắc chọn ngưỡng trên tập dev và áp dụng lên test, hai giao thức test của
-% bài báo, cùng giải thích ý nghĩa các độ đo EER, FAR/FRR, TAR@FAR và đường DET.
-\textit{[HM4 điền: Giao thức đánh giá trên CtrSVDD (không trùng ca sĩ giữa train/dev/test, chọn ngưỡng trên dev), cặp so sánh bona fide/spoof và lý do chọn các độ đo EER, FAR/FRR, TAR@FAR, đường cong DET.]}
+
+\textbf{Giao thức đánh giá CtrSVDD:} Thay cho cặp \textit{genuine}/\textit{impostor}~\cite{gonzalez2008voice}, bài toán phân loại từng mẫu thành giọng thật (\textit{bona fide}, nhãn~1) hoặc giọng giả (\textit{spoof}/\textit{deepfake}, nhãn~0) theo điểm $s$ (cao hơn là thật hơn). CtrSVDD~\cite{zang2024ctrsvdd} tách rời ca sĩ giữa \texttt{train} (59), \texttt{dev} (55) và \texttt{test} (51 ca sĩ, gồm cả \texttt{A14}). Theo Mục~IV-A~\cite{liu2025nes2net}, nhóm loại \texttt{A14} theo hướng dẫn chính thức và đánh giá trên hai giao thức: \textbf{không có ACESinger (chính)} gồm 64.734 mẫu (12 ca sĩ; 10.751 \textit{bona fide}, 53.983 \textit{spoof}, mã \texttt{A09}--\texttt{A13}) và \textbf{có ACESinger} gồm 67.579 mẫu (22 ca sĩ; 13.596 \textit{bona fide}, 53.983 \textit{spoof}). Ngưỡng quyết định $\tau$ luôn chọn cố định trên \texttt{dev} rồi áp lên \texttt{test}; do Zenodo chỉ có sẵn 32.048/43.625 mẫu \texttt{dev} (\texttt{m4singer}), ngưỡng chỉ được chọn trên phần \texttt{dev} có sẵn.
+
+\textbf{Hệ thống độ đo (năm độ đo)}~\cite{gonzalez2008voice, liu2025nes2net}:
+\begin{itemize}[leftmargin=1.4em, topsep=1pt, itemsep=1pt]
+  \item \textbf{EER} ($\mathrm{FAR}=\mathrm{FRR}$, độ đo chính Bảng~III so với AASIST~\cite{jung2022aasist}) và \textbf{minDCF}: bài báo chỉ báo cáo minDCF cho ASVspoof~5 (Bảng~VIII), không có cho CtrSVDD; \texttt{EER\_minDCF.py} tính $\min_{\tau}[\,p\cdot\mathrm{FAR}+(1-p)\cdot\mathrm{FRR}\,]$ ($p=0{,}5$), còn nhóm mở rộng thêm trọng số $C_{\mathrm{fp}}, C_{\mathrm{fn}}$.
+  \item \textbf{FAR/FRR tại ngưỡng $\tau$} ($\mathrm{FAR}=P(s\ge\tau\mid\text{spoof})$, $\mathrm{FRR}=P(s<\tau\mid\text{bona fide})$) và \textbf{TAR@FAR} ($5\%$, $1\%$, $0{,}1\%$): đo hiệu quả thực tế ở vùng FAR thấp khi áp ngưỡng chọn từ \texttt{dev}.
+  \item \textbf{Đường cong DET}: biểu diễn $(\mathrm{FAR},\mathrm{FRR})$ trên trục \textit{probit}~\cite{gonzalez2008voice}, giúp so sánh rõ các mô hình ở vùng lỗi nhỏ.
+\end{itemize}
