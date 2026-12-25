@@ -3,7 +3,6 @@
 > Kho mã nguồn phục vụ **Seminar 2** và **Đồ án cuối kỳ** môn Sinh trắc học – Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
 
 ---
---
 
 ## 1. Mô tả ngắn và trích dẫn bài báo gốc
 
@@ -27,6 +26,8 @@ Biometrics_Project/
 ├── config/                    # Cấu hình JSON (default.json cho mock/CI, nes2net_x.json cho mô hình thật)
 ├── docs/                      # Bài báo gốc và đề Seminar 1, Seminar 2, Đồ án cuối kỳ
 ├── notebooks/                 # Notebook chạy thử trên Kaggle GPU (đã xóa output trước khi commit)
+│   ├── 03_data.ipynb          # [HM3] Thống kê CtrSVDD và tạo tập mẫu nhỏ dùng chung
+│   ├── 04_eval.ipynb          # [HM4] Đối chiếu EER/minDCF và vẽ đường DET từ file điểm tác giả
 │   └── 05_demo.ipynb          # [HM5] Demo nạp checkpoint WavLM + Nes2Net-X và xuất file điểm cho HM4
 ├── Report/Seminar2/           # Mã nguồn LaTeX báo cáo Seminar 2 (khớp template Seminar 1)
 ├── src/
@@ -87,7 +88,6 @@ pip install -q gdown soundfile librosa s3prl>=0.4.15
 > **Xác minh thực tế trên Kaggle (`GPU T4`, `Python 3.13.16`, `torch/torchaudio 2.11.0+cu130`, `s3prl 0.4.18`):** `torchaudio >= 2.2` đã loại bỏ `set_audio_backend` và `torchaudio.sox_effects`, còn `torch >= 2.6` đổi mặc định `weights_only=True`. `WavLMSSLFrontend` đã tích hợp sẵn cơ chế nạp trực tiếp `s3prl.upstream.wavlm.hubconf.wavlm_large`, shim tương thích `ensure_torchaudio_s3prl_compat()` và context `weights_only=False` nên nạp khớp 100% checkpoint tác giả trên Kaggle mà không cần hạ phiên bản PyTorch. Nếu `s3prl` vẫn không khả dụng, `backbone_provider="auto"` sẽ tự chuyển sang dự phòng `TorchaudioWavLMWrapper` (`torchaudio.pipelines.WAVLM_LARGE`).
 
 ---
-# Đồ án môn sinh trắc học HCMUS-2026
 
 ## 4. Cách tải và chuẩn bị dữ liệu
 
@@ -166,11 +166,67 @@ Upload thư mục `ctrsvdd_mini_shared/` thành **Kaggle Dataset ở chế độ
   - [`Liu-Tianchi/Nes2Net`](https://github.com/Liu-Tianchi/Nes2Net) (Apache-2.0 License): `datasetsrawboost_TC.py` và `RawBoost.py` được tham chiếu/kế thừa trong `src/stage1_input/audio_reader.py` (`LibrosaAudioReader`), `src/stage2_preprocess/rawboost.py` (`RawBoostConfig`, các hàm nhiễu RawBoost, `algo = 8` song song `1||2`), `src/stage2_preprocess/preprocessor.py` (`RawBoostPreprocessor`), và `src/data/dataset.py` (`CtrSVDDDataset`).
   - [`TakHemlata/RawBoost-antispoofing`](https://github.com/TakHemlata/RawBoost-antispoofing) (Hemlata Tak et al., ICASSP 2022): thuật toán tăng cường dữ liệu RawBoost gốc.
 - **Nhóm tự cài đặt:** kiến trúc `ABC`/Factory theo `SKILL.md` cho Stage 1–2 (bao gồm lazy import `librosa`/`scipy` phục vụ CI nhẹ), sửa tương thích NumPy 2.x và bảo vệ biên zero-signal/file rỗng, `src/data/protocol.py`, `src/data/check_data.py`, `tests/test_data.py` và `notebooks/03_data.ipynb`.
+
+---
+
+## 5. Lệnh chạy dự kiến và Random Seed
+
+### 5.1. Huấn luyện và Random Seed *(HM2)*
+
+*(HM2 phụ trách hoàn thiện lệnh huấn luyện chi tiết. Random seed cố định ở Seminar 2 là `42`; dự kiến đồ án cuối kỳ chạy 3 seed `4`, `42`, `420`.)*
+
+### 5.2. Đánh giá *(HM4)*
+
+*(HM4 phụ trách hoàn thiện hướng dẫn chi tiết; lệnh CLI hiện đã khả dụng qua `python -m src.stage6_evaluation.evaluate --scores <test_scores.txt> --labels <test.txt> [--dev_scores <dev_scores.txt> --dev_labels <dev.txt>] --det_out <det.png>`.)*
+
+### 5.3. Kiểm thử đơn vị và Suy luận / Demo *(HM5)*
+
+#### a) Kiểm tra cú pháp và chạy toàn bộ unit test (CPU)
+
+```bash
+python -m compileall -q src tests main.py
+pytest -v tests/
+# Hoặc chạy riêng bộ kiểm thử HM5 (WavLMSSLFrontend + infer.py + tích hợp Stage 4b & HM4):
+pytest -v tests/test_stage4_infer_hm5.py
+```
+
+#### b) Suy luận 1 file âm thanh (tương tự `easy_inference_demo.py`)
+
+```bash
+python -m src.stage4_model.infer \
+  --config config/nes2net_x.json \
+  --checkpoint /path/to/WavLM_Nes2Net_X_seed42.pt \
+  --file_to_test /path/to/sample.flac \
+  --test_mode full \
+  --threshold 0.40
+```
+
+#### c) Chấm điểm hàng loạt và xuất file điểm cho HM4 (`batch_size = 1`, giữ toàn bộ độ dài)
+
+```bash
+python -m src.stage4_model.infer \
+  --config config/nes2net_x.json \
+  --checkpoint /path/to/WavLM_Nes2Net_X_seed42.pt \
+  --audio_dir /path/to/CtrSVDD/test_set \
+  --protocol_file /path/to/CtrSVDD/test.txt \
+  --output_scores scores/nes2net_x_seed42_test.txt \
+  --test_mode full
+```
+
+* **Định dạng file điểm xuất ra (khớp trực tiếp `src/stage6_evaluation/evaluate.py` của HM4):** mỗi dòng gồm `<tên_file_không_đuôi> <điểm>` cách nhau 1 dấu cách; điểm càng cao càng giống giọng thật (*bona fide*). Theo hướng dẫn của tác giả trên CtrSVDD: `score > 0.8` thường là giọng thật, `score < 0` thường là giọng giả; vùng trung gian áp ngưỡng EER chọn trên tập `dev`.
+* **Chạy thử nhanh với cấu hình mock (không cần checkpoint):**
+  ```bash
+  python main.py --config config/default.json --mode infer --file_to_test sample.flac
+  ```
+* **Chạy demo trên Kaggle GPU:** mở [notebooks/05_demo.ipynb](notebooks/05_demo.ipynb) trên Kaggle (GPU T4/P100, Internet ON) để nạp checkpoint thật vào `WavLMSSLFrontend` + `Nes2NetXBackend` (511.014 tham số), chấm điểm mẫu `bona fide` / `spoof` và xác minh file điểm trực tiếp qua `load_score_file()` của HM4.
+
+---
+
 ## 6. Trạng thái hiện tại và các việc còn lại
 
 *(HM4 phụ trách tổng hợp trạng thái toàn nhóm trước khi nộp.)*
 
-* **[HM5 – Suy luận]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, 12 unit test trong `tests/test_stage4_infer_hm5.py`, phần hướng dẫn cài đặt + lệnh demo trong `README.md`, báo cáo `code_hm5.tex` & `plan_hm5.tex`, và đã kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4 (nạp khớp `1.050/1.050` khóa checkpoint `WavLM_Nes2Net_X_seed42.pt`, chấm điểm 5 mẫu `bona fide` + 5 mẫu `spoof` `A09`–`A13`, xuất file điểm đạt `[PASS]` chuẩn cho HM4). Việc còn lại (Ngày 9–10): review chéo PR của HM4, ghép back-end tự viết của HM1 và ghép báo cáo PDF hoàn chỉnh khi đủ 5 thành viên.
+* **[HM5 – Suy luận]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, bộ test đơn vị & tích hợp End-to-End HM5 ↔ `Nes2NetXBackend` (511.014 tham số) ↔ HM4 `evaluate.py` trong `tests/test_stage4_infer_hm5.py`, phần hướng dẫn cài đặt + lệnh demo trong `README.md`, báo cáo `code_hm5.tex` & `plan_hm5.tex`, và kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4 (nạp khớp `1.050/1.050` khóa checkpoint `WavLM_Nes2Net_X_seed42.pt`, chấm điểm 5 mẫu `bona fide` + 5 mẫu `spoof` `A09`–`A13`, xuất file điểm đạt `[PASS]` chuẩn cho HM4). Việc còn lại (Ngày 9–10): chờ HM1–HM4 điền xong 12 file `.tex` trong `Report/Seminar2/sections/` để ghép báo cáo PDF hoàn chỉnh 4–6 trang.
 
 ---
 
@@ -180,8 +236,8 @@ Upload thư mục `ctrsvdd_mini_shared/` thành **Kaggle Dataset ở chế độ
 
 | Thành viên | MSSV | Hạng mục | Nhánh Git | Review chéo | Tỷ lệ dự kiến |
 |---|---|---|---|---|---|
-| Đoàn Hải Nam | 23122011 | HM1 – Mô hình (`Nes2Net`, `Nes2Net-X`) | `hm1-model` | HM5 | 20% |
-| Đoàn Quang Thắng | 23122051 | HM2 – Huấn luyện (`train`, `focal_loss`) | `hm2-train` | HM1 | 20% |
-| Lê Thái Ngọc | 23122012 | HM3 – Dữ liệu (`CtrSVDD`, `RawBoost`) | `hm3-data` | HM2 | 20% |
+| Đoàn Hải Nam | 23122011 | HM1 – Mô hình (`Nes2Net`, `Nes2Net-X`) | `23122011-Dev` | HM5 | 20% |
+| Đoàn Quang Thắng | 23122051 | HM2 – Huấn luyện (`train`, `focal_loss`) | `23122051-Dev` | HM1 | 20% |
+| Lê Thái Ngọc | 23122012 | HM3 – Dữ liệu (`CtrSVDD`, `RawBoost`) | `23122012-data` | HM2 | 20% |
 | Kpuih Thuing | 23122054 | HM4 – Đánh giá (`EER`, `TAR@FAR`, `DET`) | `23122054-hm4-eval` | HM3 | 20% |
 | Nguyễn Tấn Tài | 23122050 | HM5 – Suy luận (`WavLM + SEA`, `infer`) | `23122050-hm5-infer` | HM4 | 20% |
