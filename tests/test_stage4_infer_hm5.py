@@ -19,11 +19,16 @@ import torch.nn.functional as F
 from src.stage4_model import (
     DefaultNestedRes2NetTDNN,
     DefaultWavLMNes2Net,
+    Nes2NetXBackend,
     SSLFrontend,
     TorchaudioWavLMWrapper,
+    WavLMNes2NetModel,
     WavLMSSLFrontend,
+    create_backend,
+    create_model,
     create_ssl_frontend,
 )
+from src.stage6_evaluation.evaluate import evaluate_score_file, load_score_file
 from src.stage4_model.infer import (
     collect_audio_files,
     load_audio_waveform,
@@ -409,6 +414,120 @@ class TestInferenceModuleHM5(unittest.TestCase):
             self.assertEqual(len(parts), 2)
             self.assertEqual(parts[0], "sample_demo")
             self.assertTrue(math.isfinite(float(parts[1])))
+
+
+class TestEndToEndIntegrationHM5(unittest.TestCase):
+    """Kiểm thử tích hợp End-to-End: HM5 (WavLMSSLFrontend + infer) <-> Stage 4b thật <-> HM4 (evaluate)."""
+
+    def test_hm5_frontend_with_real_nes2net_x_backend_and_author_checkpoint(self) -> None:
+        torch.manual_seed(42)
+        backbone = _DummySSLBackbone(n_layer=25, out_dim=1024)
+        frontend = create_ssl_frontend("wavlm", agg="SEA", n_layer=25, out_dim=1024, backbone=backbone)
+        backend = create_backend(
+            "nes2net_x",
+            nes_ratio=[8, 8],
+            input_channel=1024,
+            dilation=1,
+            pool_func="mean",
+            se_ratio=[1],
+        )
+        self.assertIsInstance(backend, Nes2NetXBackend)
+        # Xác nhận chính xác mốc 511.014 tham số của Nes2Net-X trong bài báo
+        self.assertEqual(sum(p.numel() for p in backend.parameters()), 511_014)
+
+        model = create_model("wavlm_nes2net", ssl_model=frontend, backend=backend)
+        self.assertIsInstance(model, WavLMNes2NetModel)
+
+        # Tạo checkpoint chuẩn tên khóa tác giả (`module.ssl_model.*` + `module.Nested_Res2Net_TDNN.*`)
+        author_ckpt = {}
+        for k, v in model.state_dict().items():
+            if k.startswith("backend."):
+                author_key = "module.Nested_Res2Net_TDNN." + k[len("backend.") :]
+            else:
+                author_key = "module." + k
+            author_ckpt[author_key] = v.clone()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ckpt_path = os.path.join(tmpdir, "nes2net_x_author_format.pt")
+            torch.save(author_ckpt, ckpt_path)
+
+            report = load_checkpoint_into_model(
+                model=model,
+                checkpoint_path=ckpt_path,
+                device=torch.device("cpu"),
+                strict=True,
+            )
+            self.assertEqual(len(report["missing"]), 0)
+            self.assertEqual(len(report["unexpected"]), 0)
+            self.assertEqual(len(report["shape_mismatch"]), 0)
+            self.assertEqual(len(report["matched"]), len(model.state_dict()))
+
+        # Chấm điểm ở chế độ `full`, `batch_size = 1` trên sóng âm độ dài bất kỳ (1.5s = 24.000 mẫu)
+        audio = np.random.default_rng(42).standard_normal(24000).astype(np.float32) * 0.1
+        score = score_waveform(model, audio, device=torch.device("cpu"), test_mode="full")
+        self.assertTrue(math.isfinite(score))
+        self.assertFalse(model.training)
+        self.assertFalse(model.ssl_model.training)
+
+    def test_hm5_score_export_consumed_by_hm4_evaluate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            audio_dir = os.path.join(tmpdir, "test_set")
+            os.makedirs(audio_dir, exist_ok=True)
+
+            # Tạo 8 mẫu WAV 16 kHz phủ đủ bona fide, spoof (A09/A11/A12), ACESinger và A14
+            specs = [
+                ("m4singer", "s01", "utt_bf_01", "-", "bonafide", 0.60),
+                ("m4singer", "s02", "utt_bf_02", "-", "bonafide", 0.50),
+                ("kising", "s03", "utt_bf_03", "-", "bonafide", 0.45),
+                ("acesinger", "s04", "utt_ace_01", "-", "bonafide", 0.55),
+                ("m4singer", "s05", "utt_sp_a09", "A09", "deepfake", -0.50),
+                ("m4singer", "s06", "utt_sp_a11", "A11", "deepfake", -0.40),
+                ("kising", "s07", "utt_sp_a12", "A12", "deepfake", -0.10),
+                ("m4singer", "s08", "utt_sp_a14", "A14", "deepfake", 0.80),
+            ]
+
+            proto_path = os.path.join(tmpdir, "test.txt")
+            with open(proto_path, "w", encoding="utf-8") as pf:
+                for ds, singer, stem, atk, lbl, amp in specs:
+                    wav_path = os.path.join(audio_dir, f"{stem}.wav")
+                    _write_pcm16_wav(wav_path, np.full(16000, amp, dtype=np.float32), sample_rate=16000)
+                    pf.write(f"{ds} {singer} {stem} - {atk} {lbl}\n")
+
+            # Bước HM5: thu thập theo protocol -> suy luận -> xuất file điểm
+            audio_paths = collect_audio_files(audio_dir=audio_dir, protocol_file=proto_path)
+            scores_path = os.path.join(tmpdir, "hm5_scores.txt")
+            run_batch_inference(
+                model=_LinearScoreModel(),
+                audio_paths=audio_paths,
+                device=torch.device("cpu"),
+                output_scores=scores_path,
+                test_mode="full",
+            )
+
+            # Bước HM4: đọc trực tiếp file điểm HM5 và đánh giá cả 2 giao thức CtrSVDD
+            scores_map, dup_count = load_score_file(scores_path)
+            self.assertEqual(dup_count, 0)
+            self.assertEqual(len(scores_map), 8)
+
+            eval_res = evaluate_score_file(
+                scores_path=scores_path,
+                labels_path=proto_path,
+                model_label="HM5_Integration_Test",
+                allow_partial=False,
+            )
+            self.assertEqual(eval_res["total_matched"], 8)
+            self.assertEqual(eval_res["missing_label_count"], 0)
+            # Giao thức chính (bỏ ACESinger và bỏ A14): 3 bona fide + 3 spoof = 6 mẫu, tách hoàn toàn -> EER = 0
+            wo = eval_res["protocols"]["wo_acesinger"]
+            self.assertEqual(wo["n_samples"], 6)
+            self.assertEqual(wo["n_bonafide"], 3)
+            self.assertEqual(wo["n_spoof"], 3)
+            self.assertEqual(wo["eer"], 0.0)
+            self.assertEqual(set(wo["by_attack"].keys()), {"A09", "A11", "A12"})
+            # Giao thức phụ (có ACESinger, bỏ A14): 4 bona fide + 3 spoof = 7 mẫu
+            w = eval_res["protocols"]["w_acesinger"]
+            self.assertEqual(w["n_samples"], 7)
+            self.assertEqual(w["n_bonafide"], 4)
 
 
 if __name__ == "__main__":

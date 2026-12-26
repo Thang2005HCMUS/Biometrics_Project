@@ -1,26 +1,30 @@
 % ==============================================================================
 % Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM4 (Kpuih Thuing)
-% File mã gốc cần đọc: EER_minDCF.py và eval.py
-% Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% File mã gốc đối chiếu: EER_minDCF.py, train.py, utils.py (Liu-Tianchi/Nes2Net)
+% Ngân sách độ dài: ~0,45 trang.
 % ==============================================================================
 
 \subsection{Mô-đun đánh giá và tính độ đo (HM4)}
 
 \begin{table}[H]
 \centering
-\small
-\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.2cm} p{3.7cm} Y@{}}
 \toprule
-\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\textbf{Thành phần} & \textbf{File / Hàm mã gốc} & \textbf{Đối chiếu với bài báo~\cite{liu2025nes2net}} \\
 \midrule
-Tính EER \& đánh giá & \texttt{EER\_minDCF.py}, \texttt{eval.py} & \textit{[HM4 điền đối chiếu hàm tính EER, minDCF, lọc giao thức có/không ACESinger (bỏ A14) với~\cite{liu2025nes2net}.]} \\
+EER kiểm thử & \texttt{EER\_minDCF.py}: \texttt{calculate\_eer} & Mục~V, Bảng~III: \texttt{roc\_curve} (\texttt{pos\_label=1}), lấy $(\mathrm{FPR}+\mathrm{FNR})/2$ tại $\arg\min|\mathrm{FPR}-\mathrm{FNR}|$. \\
+minDCF & \texttt{EER\_minDCF.py}: \texttt{calculate\_mindcf} & $\min[p\mathrm{FPR}+(1-p)\mathrm{FNR}]$ ($p=0{,}5$, không dùng \texttt{cost\_fn}); bài báo chỉ báo cáo cho ASVspoof~5 (Bảng~VIII). \\
+Validation & \texttt{train.py}: \texttt{check\_condition}; \texttt{utils.py}: \texttt{compute\_eer} & Mục~IV-B: chỉ validation epoch~1 và 3 epoch quanh đáy LR (trước, tại, sau đáy) bằng NumPy. \\
+Lọc giao thức & \texttt{EER\_minDCF.py} (\texttt{DataFrame}) & Mục~IV-A, Bảng~III: loại \texttt{A14}~\cite{zang2024ctrsvdd}, tách có/không \texttt{acesinger}, báo cáo theo nguồn và \texttt{A09}--\texttt{A13}. \\
 \bottomrule
 \end{tabularx}
 \caption{Đối chiếu mã nguồn gốc phần đánh giá với bài báo (HM4).}
 \label{tab:code_hm4}
 \end{table}
 
-\textbf{Chi tiết cài đặt bài báo không nêu:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item \textit{[HM4 điền các chi tiết nội suy điểm cắt EER, xử lý file điểm và lý do thiết kế.]}
+\textbf{Chi tiết cài đặt bài báo không nêu và lý do thiết kế:}
+\begin{itemize}[leftmargin=1.4em, topsep=1pt, itemsep=1pt]
+  \item \textbf{Hai hàm EER khác nhau:} \texttt{EER\_minDCF.py} dùng \texttt{roc\_curve} (\texttt{drop\_intermediate=True}), còn \texttt{utils.py} giữ mọi ngưỡng nên lệch tới $0{,}009$ điểm~\% ($2{,}2064\%$ so với $2{,}1971\%$ trên Nes2Net-X seed~42 có ACESinger). Theo nhóm, \texttt{drop\_intermediate=True} là mặc định của \texttt{sklearn}, giúp lược điểm phẳng để đường ROC nhẹ hơn.
+  \item \textbf{Lịch validation và chi tiết ẩn ở \texttt{EER\_minDCF.py}:} Theo nhóm, tác giả chỉ validation quanh đáy LR để giảm thời gian vì tập \texttt{dev} có 43.625 file chạy từng file một (\texttt{batch\_size = 1}). Ngoài ra, \texttt{calculate\_mindcf} nhận \texttt{cost\_fn} nhưng bỏ qua (không ảnh hưởng kết quả vì mặc định bằng~1); thống kê từng nguồn vẫn giữ \texttt{A14} trước khi lọc ở tổng gộp; \texttt{pd.merge} không báo lỗi khi thiếu mẫu.
 \end{itemize}

@@ -1,3 +1,33 @@
-from .metrics import SpoofingMetrics, DefaultSpoofingMetrics, create_metrics
+from .metrics import (
+    DefaultSpoofingMetrics,
+    EERMinDCFMetrics,
+    SpoofingMetrics,
+    compute_det_curve,
+    compute_eer,
+    compute_eer_by_attack,
+    compute_far_frr,
+    compute_mindcf,
+    compute_roc_curve,
+    compute_tar_at_far,
+    create_metrics,
+    normal_deviate,
+    plot_det_curve,
+    select_threshold_at_far,
+)
 
-__all__ = ["SpoofingMetrics", "DefaultSpoofingMetrics", "create_metrics"]
+__all__ = [
+    "DefaultSpoofingMetrics",
+    "EERMinDCFMetrics",
+    "SpoofingMetrics",
+    "compute_det_curve",
+    "compute_eer",
+    "compute_eer_by_attack",
+    "compute_far_frr",
+    "compute_mindcf",
+    "compute_roc_curve",
+    "compute_tar_at_far",
+    "create_metrics",
+    "normal_deviate",
+    "plot_det_curve",
+    "select_threshold_at_far",
+]
