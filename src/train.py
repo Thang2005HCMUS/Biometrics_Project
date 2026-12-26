@@ -12,6 +12,7 @@ import datetime
 import json
 import os
 import random
+import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -161,6 +162,7 @@ class Nes2NetTrainer:
         device: Optional[torch.device] = None,
         wandb_logger: Optional[WandbLogger] = None,
         wandb_module: Optional[Any] = None,
+        verbose: bool = True,
     ) -> None:
         self.pipeline = pipeline
         self.cfg = dict(cfg)
@@ -209,9 +211,14 @@ class Nes2NetTrainer:
         self.start_epoch = 1
         self.best_val_eer = float("inf")
         self.global_step = 0
+        self.verbose = bool(verbose)
 
         if self.resume_checkpoint_path:
             self.load_resume_checkpoint(self.resume_checkpoint_path)
+
+    def _print(self, msg: str) -> None:
+        if self.verbose:
+            print(msg, flush=True)
 
     def load_resume_checkpoint(self, checkpoint_path: str) -> None:
         """Khôi phục trạng thái mô hình, optimizer, scheduler và `best_val_eer`."""
@@ -226,6 +233,10 @@ class Nes2NetTrainer:
         self.start_epoch = int(ckpt["epoch"]) + 1
         self.best_val_eer = float(ckpt.get("best_val_eer", float("inf")))
         self.global_step = int(ckpt.get("global_step", 0))
+        self._print(
+            f"[Resume] Loaded checkpoint: {checkpoint_path} | "
+            f"start_epoch={self.start_epoch} | best_val_eer={self.best_val_eer}"
+        )
 
     def _save_resume_checkpoint(self, checkpoint_dir: str, epoch: int) -> str:
         path = os.path.join(checkpoint_dir, "newest_checkpoint_for_resume.pth")
@@ -257,6 +268,17 @@ class Nes2NetTrainer:
         neg_list: List[np.ndarray] = []
 
         log_every = self.wandb_logger.config.log_every_n_steps
+        try:
+            total_steps: Optional[int] = len(train_loader)
+        except TypeError:
+            total_steps = None
+        if self.max_steps_per_epoch is not None:
+            total_steps = (
+                min(total_steps, self.max_steps_per_epoch)
+                if total_steps is not None
+                else self.max_steps_per_epoch
+            )
+        steps_display = str(total_steps) if total_steps is not None else "?"
 
         for step_idx, batch in enumerate(train_loader):
             if self.max_steps_per_epoch is not None and step_idx >= self.max_steps_per_epoch:
@@ -287,13 +309,20 @@ class Nes2NetTrainer:
             if np.any(neg_mask):
                 neg_list.append(pred_flat[neg_mask])
 
-            if self.global_step % log_every == 0:
+            should_log_step = self.global_step % log_every == 0
+            if should_log_step:
                 self.wandb_logger.log(
                     {
                         "train/global_step": self.global_step,
                         "train/step_loss": loss_val,
                         "epoch": epoch,
                     }
+                )
+            if should_log_step or step_idx == 0:
+                self._print(
+                    f"[Train] Epoch {epoch}/{self.epochs} | "
+                    f"step {step_idx + 1}/{steps_display} (global={self.global_step}) | "
+                    f"step_loss={loss_val:.6f} | avg_loss={total_loss / n_batches:.6f}"
                 )
 
         avg_loss = total_loss / max(1, n_batches)
@@ -382,9 +411,35 @@ class Nes2NetTrainer:
         }
 
         with self.wandb_logger:
-            self.wandb_logger.start(run_config=run_config)
+            run = self.wandb_logger.start(run_config=run_config)
+
+            if hasattr(self.pipeline.model, "count_parameters"):
+                p_info = self.pipeline.model.count_parameters(trainable_only=True)
+                param_str = (
+                    f"total={p_info['total']:,} (ssl={p_info['ssl']:,}, backend={p_info['backend']:,})"
+                )
+            else:
+                n_trainable = sum(
+                    p.numel() for p in self.pipeline.model.parameters() if p.requires_grad
+                )
+                param_str = f"total={n_trainable:,}"
+
+            wb_cfg = self.wandb_logger.config
+            wb_url = getattr(run, "url", None) if run is not None else None
+            self._print(
+                f"[Setup] device={self.device} | run_dir={run_dir} | "
+                f"epochs={self.start_epoch}..{self.epochs} | lr={self.lr:.2e} | T_max={self.t_max} | "
+                f"params: {param_str}"
+            )
+            self._print(
+                f"[W&B] active={self.wandb_logger.is_active} | mode={wb_cfg.mode} | "
+                f"entity={wb_cfg.entity or '<default>'} | project={wb_cfg.project} | "
+                f"name={wb_cfg.name or '<auto>'}"
+                + (f" | url={wb_url}" if wb_url else "")
+            )
 
             for epoch in range(self.start_epoch, self.epochs + 1):
+                epoch_t0 = time.perf_counter()
                 ssl_freeze = epoch <= self.ssl_freeze_epoch
                 train_metrics = self.train_one_epoch(
                     train_loader=train_loader,
@@ -393,6 +448,7 @@ class Nes2NetTrainer:
                 )
                 self.scheduler.step()
                 current_lr = float(self.scheduler.get_last_lr()[0])
+                epoch_sec = time.perf_counter() - epoch_t0
 
                 epoch_log: Dict[str, Any] = {
                     "epoch": epoch,
@@ -400,6 +456,18 @@ class Nes2NetTrainer:
                     "train/loss": train_metrics["train_loss"],
                     "train/eer": train_metrics.get("train_eer"),
                 }
+
+                train_eer_str = (
+                    f"{train_metrics['train_eer'] * 100:.2f}%"
+                    if "train_eer" in train_metrics
+                    else "N/A"
+                )
+                self._print(
+                    f"[Epoch {epoch}/{self.epochs}] lr={current_lr:.2e} | "
+                    f"train_loss={train_metrics['train_loss']:.6f} | "
+                    f"train_eer={train_eer_str} | ssl_freeze={ssl_freeze} | "
+                    f"time={epoch_sec:.1f}s"
+                )
 
                 last_resume_path = self._save_resume_checkpoint(checkpoint_dir, epoch)
 
@@ -420,10 +488,28 @@ class Nes2NetTrainer:
                         )
                         torch.save(self.pipeline.model.state_dict(), epoch_ckpt_path)
 
-                        if val_eer < self.best_val_eer:
+                        is_best = val_eer < self.best_val_eer
+                        if is_best:
                             self.best_val_eer = val_eer
                             best_model_path = os.path.join(checkpoint_dir, "best_model.pt")
                             torch.save(self.pipeline.model.state_dict(), best_model_path)
+
+                        self._print(
+                            f"[Val   {epoch}/{self.epochs}] val_loss={val_metrics['val_loss']:.6f} | "
+                            f"val_eer={val_eer * 100:.2f}% | "
+                            f"val_mindcf={val_metrics['val_mindcf']:.6f} | "
+                            f"best_val_eer={self.best_val_eer * 100:.2f}%"
+                        )
+                        if is_best:
+                            self._print(
+                                f"[Checkpoint] Saved new best model -> {best_model_path} "
+                                f"(val_eer={val_eer * 100:.2f}%)"
+                            )
+                    else:
+                        self._print(
+                            f"[Val   {epoch}/{self.epochs}] val_loss={val_metrics['val_loss']:.6f} | "
+                            "val_eer=N/A (thiếu một lớp trong dev_loader)"
+                        )
 
                 self.wandb_logger.log(epoch_log)
                 history.append(epoch_log)
@@ -436,6 +522,15 @@ class Nes2NetTrainer:
                 "resume_checkpoint_path": last_resume_path,
             }
             self.wandb_logger.log_summary(summary)
+            best_str = (
+                f"{self.best_val_eer * 100:.2f}%"
+                if np.isfinite(self.best_val_eer)
+                else "N/A"
+            )
+            self._print(
+                f"[Summary] Finished epochs={self.epochs} | global_step={self.global_step} | "
+                f"best_val_eer={best_str} | best_model={best_model_path}"
+            )
 
         return {
             "run_dir": run_dir,
