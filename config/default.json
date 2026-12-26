@@ -63,6 +63,21 @@
     "weight_decay": 1e-4,
     "T_max": 5,
     "seed": 42,
-    "log_dir": "logs"
+    "log_dir": "logs",
+    "ssl_freeze_epoch": -1,
+    "resume_checkpoint_path": null
+  },
+  "wandb": {
+    "enabled": false,
+    "project": "Nes2Net-CtrSVDD",
+    "entity": null,
+    "name": null,
+    "group": "ctrsvdd",
+    "job_type": "train",
+    "tags": ["default", "mock"],
+    "mode": "online",
+    "dir": "logs",
+    "log_every_n_steps": 10,
+    "max_table_rows": 500
   }
 }
