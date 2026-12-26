@@ -1,26 +1,32 @@
 % ==============================================================================
 % Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM3 (Lê Thái Ngọc)
-% File mã gốc cần đọc: datasetsrawboost_TC.py và RawBoost.py
-% Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
+% File mã gốc đối chiếu: datasetsrawboost_TC.py, RawBoost.py (kèm tham số trong train.py)
+% Ngân sách độ dài: ~0,4 trang để toàn Mục 2 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
 \subsection{Mô-đun dữ liệu và tăng cường tín hiệu (HM3)}
 
+Bảng~\ref{tab:code_hm3} đối chiếu các thành phần nạp dữ liệu và tăng cường tín hiệu trong kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
+
 \begin{table}[H]
 \centering
-\small
-\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.7cm} p{4.2cm} Y@{}}
 \toprule
-\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo~\cite{liu2025nes2net}} \\
 \midrule
-Đọc nhãn \& RawBoost & \texttt{datasetsrawboost\_TC.py}, \texttt{RawBoost.py} & \textit{[HM3 điền đối chiếu cắt/lặp 4 giây (64.000 mẫu, 16~kHz), RawBoost parallel (1)+(2)~\cite{tak2022rawboost} với~\cite{liu2025nes2net}.]} \\
+Đọc nhãn \& âm thanh CtrSVDD & \texttt{datasetsrawboost\_TC.py}: \texttt{SVDD2024.\_\_init\_\_}, \texttt{\_\_getitem\_\_} & Mục~IV-A, Bảng~II: đọc file \texttt{\{partition\}.txt} (tách mã file ở cột~3, ánh xạ nhãn \texttt{bonafide} $\to 1$, còn lại $\to 0$), nạp \texttt{.flac} trong \texttt{\{partition\}\_set} ở $16\text{ kHz}$ đơn kênh (\texttt{librosa.load}). \\
+Chuẩn hóa độ dài 4 giây khi huấn luyện & \texttt{datasetsrawboost\_TC.py}: \texttt{pad\_random(x, max\_len=64000)} & Mục~IV-B (CtrSVDD): cắt ngẫu nhiên hoặc lặp sóng âm về cố định 4~giây ($64.000$ mẫu ở $16\text{ kHz}$) để gom batch huấn luyện ($B = 34$). \\
+Tăng cường dữ liệu RawBoost song song & \texttt{datasetsrawboost\_TC.py}: \texttt{process\_Rawboost\_feature} (\texttt{algo=8}); \texttt{RawBoost.py}: \texttt{LnL\_convolutive\_noise}, \texttt{ISD\_additive\_noise}, \texttt{normWav} & Mục~IV-B (CtrSVDD): chiến lược RawBoost \textit{``parallel: (1)+(2)''}~\cite{tak2022rawboost, guragain2024svdd} cộng song song nhiễu tích chập tuyến tính/phi tuyến (LnL) với nhiễu xung phụ thuộc tín hiệu (ISD) rồi chuẩn hóa biên độ. \\
 \bottomrule
 \end{tabularx}
 \caption{Đối chiếu mã nguồn gốc phần tiền xử lý dữ liệu và RawBoost với bài báo (HM3).}
 \label{tab:code_hm3}
 \end{table}
 
-\textbf{Chi tiết cài đặt bài báo không nêu:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item \textit{[HM3 điền các chi tiết xử lý độ dài âm thanh train/dev/test, tham số RawBoost mặc định và lý do thiết kế.]}
+\textbf{Chi tiết cài đặt bài báo không nêu và lý do thiết kế:}
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=2pt]
+  \item \textbf{Lặp tuần hoàn (\texttt{np.tile}) khi huấn luyện và giữ nguyên độ dài ở \texttt{dev}/\texttt{test}:} Bài báo chỉ nêu cắt hoặc đệm về 4~giây, nhưng \texttt{pad\_random} không đệm số 0 mà nối lặp tuần hoàn chính đoạn âm thanh ($\lfloor 64000 / L \rfloor + 1$ lần) rồi cắt ngẫu nhiên $64.000$ mẫu nhằm tránh tạo khoảng lặng nhân tạo làm lệch chuẩn hóa của WavLM và phép gộp trung bình theo thời gian. Với \texttt{dev} và \texttt{test}, mã gốc không bật RawBoost và không cắt/lặp (\texttt{batch\_size = 1}, \texttt{train.py} dòng~47--49), giữ nguyên độ dài gốc để không bỏ sót vùng chứa dấu vết giả mạo.
+  \item \textbf{Tham số \texttt{--algo 8}, chuẩn hóa biên độ có điều kiện và siêu tham số nhiễu cố định:} Hàm khởi tạo \texttt{SVDD2024} đặt mặc định \texttt{algo=5} (nối tiếp \texttt{1+2}), nhưng \texttt{train.py} truyền mặc định \texttt{--algo 8} (song song \texttt{1||2}), cộng trực tiếp hai nhánh nhiễu rồi qua \texttt{normWav(feature\_para, 0)} --- chỉ chia cho $\max|x|$ khi biên độ vượt quá $1$ nhằm bảo toàn động lực biên độ tự nhiên. Bộ tham số nhiễu mặc định trong \texttt{train.py} không được liệt kê trong bài báo: LnL có bậc phi tuyến $N_f = 5$, $5$ dải lọc FIR cửa sổ Hamming ($20$--$8000\text{ Hz}$, băng thông $100$--$1000\text{ Hz}$, $10$--$100$ hệ số, độ lệch suy giảm phi tuyến $5$--$20\text{ dB}$); ISD tác động tối đa $P = 10\%$ số mẫu với hệ số biên độ $g_{\text{sd}} = 2$.
+  \item \textbf{Xử lý biên an toàn khi nhóm tái lập:} Trong mã gốc, mẫu thiếu file âm thanh trả về vector không \texttt{torch.zeros(64000)} (dễ che khuất việc thiếu 4 bộ bản quyền trên Zenodo), \texttt{normWav} và \texttt{pad\_random} chưa chặn tín hiệu rỗng hoặc toàn 0, và \texttt{SVDD2024} gán nhãn giả \texttt{0} cho \texttt{test} (đẩy việc lọc \texttt{A14} và \texttt{acesinger} sang script chấm điểm). Bản cài đặt của nhóm (\texttt{LibrosaAudioReader}, \texttt{RawBoostPreprocessor}, \texttt{CtrSVDDDataset}, \texttt{check\_data.py}) bổ sung kiểm tra tường minh các điều kiện biên này và thống nhất bộ lọc giao thức ngay từ tầng dữ liệu.
 \end{itemize}
