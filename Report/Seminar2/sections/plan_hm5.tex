@@ -7,7 +7,7 @@
 % Ngân sách độ dài: ~0,8--0,9 trang để toàn Mục 3 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
-\subsection{Kịch bản video demo, lộ trình theo tuần và quản lý rủi ro (HM5)}
+\subsection{Kịch bản video demo, lộ trình theo tuần và quản lý rủi ro}
 
 \textbf{Kịch bản video demo dự kiến (thời lượng 5--10 phút):}
 Video quay màn hình tối thiểu 1080p có thuyết minh tiếng Việt (khuyến khích kèm phụ đề), thực hiện trên đúng commit nộp đồ án và \textbf{hiển thị mã commit} (\texttt{git rev-parse HEAD}) ở đầu video. Do bài toán chống giả mạo giọng hát không có bước đăng ký người dùng (\textit{enrollment}) như nhận dạng người nói, phần demo tập trung vào bài toán phân loại giọng thật (\textit{bona fide}) và giọng giả (\textit{spoof}) theo ngưỡng quyết định đã chọn cố định trên tập \texttt{dev}. Nội dung dự kiến gồm 5 phần:
@@ -28,12 +28,12 @@ Lộ trình dự kiến triển khai trong 4 tuần sau Seminar 2 (ngày cụ th
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}p{1.4cm} Y p{3.6cm}@{}}
 \toprule
-\textbf{Tuần} & \textbf{Công việc trọng tâm theo hạng mục} & \textbf{Sản phẩm đầu ra} \\
+\textbf{Tuần} & \textbf{Công việc trọng tâm theo thành viên phụ trách} & \textbf{Sản phẩm đầu ra} \\
 \midrule
-Tuần 1 & HM1 hoàn thiện back-end \texttt{Nes2Net}/\texttt{Nes2Net-X} và đối chiếu trọng số; HM3 hoàn thiện bộ dữ liệu CtrSVDD và tập \textit{In-the-Wild}; HM5 ghép luồng suy luận với back-end tự viết; HM2, HM4 rà soát huấn luyện và đánh giá. & Pipeline hợp nhất 5 hạng mục chạy thông trên CPU và Kaggle GPU. \\
-Tuần 2 & HM5 và HM4 chạy suy luận, tính EER, FAR/FRR, TAR@FAR, đường DET trên hai giao thức CtrSVDD (chọn ngưỡng trên \texttt{dev}, áp lên \texttt{test}; đối chiếu đa seed 4, 42, 420); HM2 chạy huấn luyện thu nhỏ và ghi nhận log. & Bảng kết quả tái lập cốt lõi, đường DET và phân tích sai khác với bài báo. \\
-Tuần 3 & Thực hiện thí nghiệm mở rộng: HM1 cắt tỉa tầng Transformer của WavLM; HM4 phân tích lỗi chi tiết theo từng tấn công (trọng tâm \texttt{A12}); HM2 chạy ablation và khảo sát siêu tham số; HM3 đánh giá \textit{cross-dataset} trên \textit{In-the-Wild}; HM5 chọn mẫu cho video demo. & Bộ số liệu kiểm chứng hai hạn chế và đánh giá hướng cải tiến. \\
-Tuần 4 & Cả nhóm viết và rà soát chéo báo cáo cuối kỳ; HM5 ghép báo cáo LaTeX và cùng nhóm quay, biên tập video demo 1080p; kiểm tra chạy lại toàn bộ theo \texttt{README.md}, đóng gói \texttt{Source/}, \texttt{Report.pdf}, \texttt{url.txt} và tập dượt vấn đáp. & Nộp đầy đủ gói đồ án cuối kỳ và chốt commit GitHub trước hạn. \\
+Tuần 1 & Đoàn Quang Thắng hoàn thiện back-end \texttt{Nes2Net}/\texttt{Nes2Net-X} và đối chiếu trọng số; Lê Thái Ngọc hoàn thiện bộ dữ liệu CtrSVDD và tập \textit{In-the-Wild}; Nguyễn Tấn Tài ghép luồng suy luận với back-end tự viết; Đoàn Hải Nam và Kpuih Thuing rà soát huấn luyện và đánh giá. & Pipeline hợp nhất 5 mô-đun chạy thông trên CPU và Kaggle GPU. \\
+Tuần 2 & Nguyễn Tấn Tài và Kpuih Thuing chạy suy luận, tính EER, FAR/FRR, TAR@FAR, đường DET trên hai giao thức CtrSVDD (chọn ngưỡng trên \texttt{dev}, áp lên \texttt{test}; đối chiếu đa seed 4, 42, 420); Đoàn Hải Nam chạy huấn luyện thu nhỏ và ghi nhận log. & Bảng kết quả tái lập cốt lõi, đường DET và phân tích sai khác với bài báo. \\
+Tuần 3 & Thực hiện thí nghiệm mở rộng: Đoàn Quang Thắng cắt tỉa tầng Transformer của WavLM; Kpuih Thuing phân tích lỗi chi tiết theo từng tấn công (trọng tâm \texttt{A12}); Đoàn Hải Nam chạy ablation và khảo sát siêu tham số; Lê Thái Ngọc đánh giá \textit{cross-dataset} trên \textit{In-the-Wild}; Nguyễn Tấn Tài chọn mẫu cho video demo. & Bộ số liệu kiểm chứng hai hạn chế và đánh giá hướng cải tiến. \\
+Tuần 4 & Cả nhóm viết và rà soát chéo báo cáo cuối kỳ; Nguyễn Tấn Tài ghép báo cáo LaTeX và cùng nhóm quay, biên tập video demo 1080p; cả nhóm kiểm tra chạy lại theo \texttt{README.md}, đóng gói \texttt{Source/}, \texttt{Report.pdf}, \texttt{url.txt} và tập dượt vấn đáp. & Nộp đầy đủ gói đồ án cuối kỳ và chốt commit GitHub trước hạn. \\
 \bottomrule
 \end{tabularx}
 \caption{Lộ trình thực hiện và phân công dự kiến theo tuần cho giai đoạn đồ án cuối kỳ.}

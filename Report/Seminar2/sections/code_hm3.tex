@@ -4,7 +4,7 @@
 % Ngân sách độ dài: ~0,4 trang để toàn Mục 2 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
-\subsection{Mô-đun dữ liệu và tăng cường tín hiệu (HM3)}
+\subsection{Mô-đun dữ liệu và tăng cường tín hiệu}
 
 Bảng~\ref{tab:code_hm3} đối chiếu các thành phần nạp dữ liệu và tăng cường tín hiệu trong kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
 
@@ -20,7 +20,7 @@ Chuẩn hóa độ dài 4 giây khi huấn luyện & \texttt{datasetsrawboost\_T
 Tăng cường dữ liệu RawBoost song song & \texttt{datasetsrawboost\_TC.py}: \texttt{process\_Rawboost\_feature} (\texttt{algo=8}); \texttt{RawBoost.py}: \texttt{LnL\_convolutive\_noise}, \texttt{ISD\_additive\_noise}, \texttt{normWav} & Mục~IV-B (CtrSVDD): chiến lược RawBoost \textit{``parallel: (1)+(2)''}~\cite{tak2022rawboost, guragain2024svdd} cộng song song nhiễu tích chập tuyến tính/phi tuyến (LnL) với nhiễu xung phụ thuộc tín hiệu (ISD) rồi chuẩn hóa biên độ. \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần tiền xử lý dữ liệu và RawBoost với bài báo (HM3).}
+\caption{Đối chiếu mã nguồn gốc phần tiền xử lý dữ liệu và RawBoost với bài báo.}
 \label{tab:code_hm3}
 \end{table}
 
