@@ -1,13 +1,25 @@
 % ==============================================================================
 % Phần 1 (Thiết lập thực nghiệm) - Phụ trách: HM2 (Đoàn Hải Nam)
 % Nội dung:
-%   1. Môi trường chạy (CPU cá nhân, Kaggle GPU, phiên bản Python/PyTorch/s3prl)
+%   1. Môi trường chạy (CPU cá nhân/CI, Kaggle GPU, phiên bản Python/PyTorch/s3prl)
 %   2. Random seed cố định (42 ở Seminar 2; dự kiến 4, 42, 420 ở đồ án)
 %   3. Các thay đổi so với bài báo (kể cả cách dùng số liệu AASIST công bố) và lý do
 % ==============================================================================
 
 \subsection{Môi trường chạy, random seed và các thay đổi so với bài báo}
-% TODO(HM2): Trình bày phần cứng (CPU cá nhân vs Kaggle GPU T4/P100), phiên bản
-% thư viện chính trong requirements.txt, cách cố định random seed, và bảng/danh
-% sách các thay đổi so với thiết lập gốc trong [liu2025nes2net] kèm lý do.
-\textit{[HM2 điền: Cấu hình môi trường chạy, phiên bản thư viện, thiết lập cố định random seed (42 ở Seminar 2; 4, 42, 420 ở đồ án) và giải trình các thay đổi so với bài báo~\cite{liu2025nes2net}, bao gồm việc sử dụng số liệu baseline AASIST công bố trong Bảng~III do repo tác giả không cung cấp checkpoint AASIST cho CtrSVDD.]}
+
+\textbf{Môi trường chạy:} Dự án tách rõ hai cấu hình môi trường nhằm vừa đảm bảo tái lập trên GPU vừa giữ quy trình kiểm thử nhẹ:
+\begin{itemize}[leftmargin=1.4em, topsep=1pt, itemsep=1.5pt]
+  \item \textbf{Máy cá nhân \& GitHub Actions CI (CPU):} Python~3.10, PyTorch bản CPU (\texttt{requirements-ci.txt}), \texttt{numpy>=1.24.0}, \texttt{pytest>=8.0.0}; \emph{không} yêu cầu cài \texttt{wandb} nhờ cơ chế \textit{lazy import} trong \texttt{src/wandb\_logger.py}. Phục vụ kiểm tra cú pháp, hợp đồng shape/dtype từng stage và smoke test 4 file cấu hình JSON.
+  \item \textbf{Kaggle GPU (huấn luyện \& suy luận thật):} \texttt{GPU Tesla T4 (15\,GB)} hoặc \texttt{P100 (16\,GB)}, giữ nguyên \texttt{torch}/\texttt{torchaudio} hỗ trợ CUDA có sẵn trên Kaggle và cài bổ sung \texttt{soundfile>=0.12.1}, \texttt{librosa>=0.10.0}, \texttt{scikit-learn>=1.3.0}, \texttt{s3prl>=0.4.15}, \texttt{wandb>=0.16.0} theo \texttt{requirements.txt}.
+\end{itemize}
+
+\textbf{Random seed:} Toàn bộ quá trình huấn luyện gọi hàm \texttt{set\_seed} cố định đồng thời \texttt{random}, \texttt{numpy}, \texttt{torch} và \texttt{torch.cuda.manual\_seed\_all}, kết hợp \texttt{seed\_worker} cho từng tiến trình \texttt{DataLoader}. Ở Seminar~2, nhóm cố định \textbf{\texttt{seed = 42}} khớp bài báo~\cite{liu2025nes2net}; ở giai đoạn đồ án cuối kỳ, các thí nghiệm chính dự kiến chạy lặp với \textbf{3 seed \{4, 42, 420\}} để báo cáo theo định dạng \textit{tốt nhất (trung bình)}.
+
+\textbf{Các thay đổi so với bài báo~\cite{liu2025nes2net} và lý do:}
+\begin{enumerate}[leftmargin=1.4em, topsep=1pt, itemsep=1.5pt]
+  \item \textbf{Dùng số liệu baseline AASIST công bố:} Kho mã tác giả không phát hành checkpoint \texttt{AASIST ($C=32$)}~\cite{jung2022aasist} cho CtrSVDD, nên nhóm đối chiếu trực tiếp với số liệu Bảng~III trong~\cite{liu2025nes2net} ($3{,}30\%$ ($3{,}36\%$) không ACESinger; $2{,}79\%$ ($2{,}89\%$) có ACESinger).
+  \item \textbf{Quy mô batch và epoch khi tự huấn luyện:} Bài báo dùng \texttt{batch\_size = 34}, 75~epoch trên GPU dung lượng lớn. Với \texttt{Kaggle T4 (15\,GB)}, nhóm giảm \texttt{batch\_size} (4--8) và số epoch khi tự huấn luyện thử/ablation để tránh tràn VRAM, đồng thời dùng checkpoint công bố của tác giả cho tái lập đầy đủ trên tập \texttt{test}.
+  \item \textbf{Ghi log bằng \texttt{WandbLogger} thay cho TensorBoard:} Thay \texttt{SummaryWriter} bằng lớp bọc \texttt{WandbLogger} tùy chọn (\texttt{online}/\texttt{offline}/\texttt{disabled}) kèm log console thời gian thực (\texttt{flush=True}) không dùng thanh tiến độ \texttt{\textbackslash r}, giúp theo dõi sạch trên cả terminal Kaggle và tab Logs của W\&B.
+  \item \textbf{Cấu hình JSON tự chứa và dự phòng WavLM:} Gom toàn bộ tham số 6 stage và W\&B vào từng file \texttt{config/*.json} độc lập (\texttt{nes2net.json}, \texttt{nes2net\_x.json}, \texttt{nes2net\_x\_selu.json}), kèm cờ \texttt{backbone\_provider="auto"} tự chuyển sang \texttt{torchaudio WAVLM\_LARGE} nếu \texttt{s3prl} lỗi tương thích.
+\end{enumerate}

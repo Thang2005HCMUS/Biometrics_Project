@@ -4,6 +4,11 @@
 % ==============================================================================
 
 \subsection{Kế hoạch thí nghiệm ablation và khảo sát siêu tham số (HM2)}
-% TODO(HM2): Trình bày các thí nghiệm ablation (ví dụ: bỏ/đổi SE, bỏ label smoothing,
-% so sánh Nes2Net vs Nes2Net-X, khảo sát siêu tham số focal loss / tốc độ học / seed).
-\textit{[HM2 điền: Danh sách các thí nghiệm ablation và khảo sát siêu tham số dự kiến thực hiện trong giai đoạn đồ án cuối kỳ.]}
+
+Trong giai đoạn đồ án cuối kỳ, HM2 phối hợp cùng HM1 và HM4 thực hiện ba nhóm thí nghiệm ablation và khảo sát siêu tham số trên bộ dữ liệu CtrSVDD~\cite{zang2024ctrsvdd} (sử dụng \texttt{src/train.py} và ghi log tập trung qua W\&B để so sánh công bằng trên cùng \texttt{seed} và cấu hình chia dữ liệu):
+
+\begin{enumerate}[leftmargin=1.4em, topsep=2pt, itemsep=1.5pt]
+  \item \textbf{Ablation kiến trúc back-end và tầng gộp:} So sánh trực tiếp ba biến thể đã cài đặt (\texttt{Nes2Net}, \texttt{Nes2Net-X} và \texttt{Nes2Net-X-SeLU}); đánh giá ảnh hưởng của hàm gộp thời gian (\texttt{mean} so với \texttt{ASTP}) và tỷ lệ nén chú ý kênh \texttt{SE\_ratio} $\in \{1, 4, 8\}$ theo cả EER, minDCF lẫn số tham số và độ trễ suy luận.
+  \item \textbf{Ablation công thức huấn luyện:} Kiểm chứng đóng góp thực tế của từng chi tiết ẩn phát hiện trong mã gốc: (i)~có so với không dùng \textit{label smoothing} ($0{,}05/0{,}95$ so với nhãn cứng $0/1$); (ii)~tham số tập trung mẫu khó của Binary Focal Loss~\cite{lin2017focal} với $\gamma \in \{0, 1, 2\}$ (trong đó $\gamma = 0$ tương đương BCE có trọng số $\alpha = 0{,}25$); và (iii)~số epoch đóng băng front-end WavLM \texttt{ssl\_freeze\_epoch} $\in \{-1, 2, 5\}$.
+  \item \textbf{Khảo sát độ nhạy siêu tham số và độ ổn định đa seed:} Quét tốc độ học cực đại $\mathrm{lr} \in \{5 \times 10^{-7},\, 1 \times 10^{-6},\, 5 \times 10^{-6}\}$; đối chiếu hiệu quả tăng cường dữ liệu RawBoost~\cite{tak2022rawboost} (\texttt{algo = 0} không tăng cường so với \texttt{algo = 8} song song \texttt{1||2}); và chạy lặp cấu hình tốt nhất qua 3 random seed $\{4, 42, 420\}$ để báo cáo độ ổn định \textit{tốt nhất (trung bình)} khớp giao thức bài báo~\cite{liu2025nes2net}.
+\end{enumerate}
