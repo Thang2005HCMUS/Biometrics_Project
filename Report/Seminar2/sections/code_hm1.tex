@@ -1,26 +1,34 @@
 % ==============================================================================
 % Phần 2 (Đọc hiểu mã nguồn gốc) - Phụ trách: HM1 (Đoàn Quang Thắng)
-% File mã gốc cần đọc: thư mục models/ và easy_inference_demo.py
+% File mã gốc cần đọc: models/WavLM_Nes2Net.py, models/WavLM_Nes2Net_X.py,
+%                      models/WavLM_Nes2Net_X_SeLU.py (Liu-Tianchi/Nes2Net)
 % Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
 % ==============================================================================
 
 \subsection{Mô-đun mô hình back-end (HM1)}
 
+Bảng~\ref{tab:code_hm1} đối chiếu các thành phần back-end trong ba file mô hình của kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
+
 \begin{table}[H]
 \centering
-\small
-\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.7cm} p{4.2cm} Y@{}}
 \toprule
-\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo} \\
+\textbf{Thành phần} & \textbf{File / Hàm trong mã gốc} & \textbf{Đối chiếu công thức / mô tả bài báo~\cite{liu2025nes2net}} \\
 \midrule
-Nes2Net / Nes2Net-X & \texttt{models/Nes2Net.py} & \textit{[HM1 điền công thức/mục tương ứng trong~\cite{liu2025nes2net}, số tham số 511.014 của Nes2Net-X.]} \\
+Outer Layer, Pooling \& FC & \texttt{models/WavLM\_Nes2Net*.py}: \texttt{Nested\_Res2Net\_TDNN.\_\_init\_\_}, \texttt{forward} & Mục~III-A.1, Hình~1, phương trình~(1)--(2): tách $1024$ kênh thành $s_1 = 8$ nhóm ($C = 128$), chạy nối tầng $7$ khối \texttt{Build\_in\_Res2Nets}, ghép kênh, gộp thời gian (\texttt{mean} hoặc \texttt{ASTP}) rồi qua \texttt{nn.Linear} xuất $1$ logit. \\
+Nested Layer (a) Nes2Net & \texttt{models/WavLM\_Nes2Net.py}: \texttt{Bottle2neck} & Mục~III-A.2, Hình~1(a), phương trình~(3): tách $s_2 = 8$ nhóm ($16$ kênh), cộng dồn nhánh liền kề và qua \texttt{Conv1d(kernel\_size=3)}. Tổng back-end (\texttt{mean}): chính xác \textbf{510.769} tham số (bài báo làm tròn \texttt{511k} ở Bảng~III). \\
+Nested Layer (b) Nes2Net-X \& SeLU & \texttt{models/WavLM\_Nes2Net\_X.py}, \texttt{WavLM\_Nes2Net\_X\_SeLU.py}: \texttt{Bottle2neck} & Mục~III-B, Hình~1(b), phương trình~(4): nối kênh (\texttt{torch.cat}) theo chiều mới, qua \texttt{Conv2d(kernel=(3,1))} rồi trộn bằng \texttt{weighted\_sum} học được. Tổng back-end (\texttt{mean}): chính xác \textbf{511.014} tham số (\texttt{511k} ở Bảng~III). \\
+Chú ý kênh \& Attentive Pooling & \texttt{models/WavLM\_Nes2Net*.py}: \texttt{SEModule}, \texttt{ASTP} & Mục~III-A.2 và Mục~IV-B: khối SE 1D đặt cuối mỗi \texttt{Bottle2neck} (tỷ lệ nén mặc định \texttt{SE\_ratio=1} trên CtrSVDD); \texttt{ASTP} nhân đôi chiều kênh $1024 \to 2048$ (tổng back-end: $775.089$ / $775.334$ tham số). \\
 \bottomrule
 \end{tabularx}
 \caption{Đối chiếu mã nguồn gốc phần mô hình back-end với bài báo (HM1).}
 \label{tab:code_hm1}
 \end{table}
 
-\textbf{Chi tiết cài đặt bài báo không nêu:}
-\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item \textit{[HM1 điền các chi tiết triển khai trong \texttt{models/} và lý do thiết kế.]}
+\textbf{Chi tiết cài đặt bài báo không nêu và lý do thiết kế:}
+\begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=2pt]
+  \item \textbf{Thứ tự nhánh đi thẳng và cơ chế nối kênh/khởi tạo trong Nes2Net-X:} Hình~1 minh họa nhánh đầu tiên ($x_1$) đi thẳng không qua \textit{Nested Layer}, nhưng mã gốc giữ nguyên nhánh \emph{cuối} (\texttt{spx[-1]} ở Outer Layer và \texttt{spx[self.nums]} trong \texttt{Bottle2neck}) còn $s - 1$ nhánh đầu đi qua các khối tích chập (tương đương về cấu trúc do các kênh đặc trưng SSL không có thứ tự cố định). Riêng trong \texttt{Nes2Net-X}, mã gốc không mô tả trong bài báo cách thực thi phép nối: tác giả dùng \texttt{unsqueeze(-1)} để tạo tensor 4D $(B, \text{width}, T, 1)$, khởi tạo \texttt{sp = spx[self.nums]}, nối tích lũy \texttt{torch.cat((sp, spx[i]), -1)} tạo chiều cuối kích thước $i + 2$, chạy \texttt{Conv2d(kernel\_size=(3,1))} + \texttt{BatchNorm2d}, rồi nhân trọng số \texttt{weighted\_sum[i]} có shape $(1, 1, 1, i + 2)$ được khởi tạo đều bằng $1/(i+2)$ trước khi cộng tổng theo \texttt{dim=-1}.
+  \item \textbf{Các lớp \texttt{BatchNorm} bổ sung và biến thể \texttt{WavLM\_Nes2Net\_X\_SeLU}:} Sơ đồ Hình~1 không thể hiện các lớp chuẩn hóa và kích hoạt xen kẽ, nhưng mã gốc đặt thêm \texttt{ReLU + BatchNorm1d} sau mỗi khối \texttt{Build\_in\_Res2Nets[i]} ở Outer Layer và \texttt{BatchNorm1d + ReLU} trước bước pooling. Ngoài hai biến thể trong bài báo, kho mã gốc cung cấp thêm \texttt{WavLM\_Nes2Net\_X\_SeLU.py} (thay \texttt{ReLU} bằng \texttt{SELU} trong \texttt{Bottle2neck} và \texttt{Nested\_Res2Net\_TDNN}, nhưng vẫn giữ \texttt{ReLU} kèm điều kiện chặn dưới \texttt{bottleneck >= 2} bên trong \texttt{SEModule}). Theo bảng checkpoint của repo gốc, biến thể SeLU đạt EER tốt nhất $2{,}28\%$ (không ACESinger) / $2{,}02\%$ (có ACESinger) tại seed~420.
+  \item \textbf{Tái cấu trúc và đảm bảo an toàn khi nhóm cài đặt:} Trong mã gốc, ba file mô hình bị sao chép trùng lặp hơn $80\%$ mã nguồn và chưa kiểm tra trường hợp $T = 1$ trong \texttt{ASTP} (dễ phát sinh \texttt{NaN} ở phương sai mẫu nếu \texttt{global\_context\_att=True}). Bản cài đặt của nhóm (\texttt{src/stage4\_model/nes2net\_backend.py}, \texttt{nes2net\_model.py}) hợp nhất thành khung dùng chung kế thừa \texttt{ABC}/Factory, bổ sung kiểm tra biên shape/siêu tham số, xử lý an toàn \texttt{unbiased=(T > 1)} trong \texttt{ASTP}, đồng thời bảo toàn đúng toàn bộ khóa trọng số (\texttt{Build\_in\_Res2Nets}, \texttt{weighted\_sum}, \texttt{bns}, \texttt{bn}, \texttt{se}, \texttt{fc}) để nạp checkpoint tác giả ở chế độ \texttt{strict=True} với \texttt{max\_diff = 0.00e+00}.
 \end{itemize}

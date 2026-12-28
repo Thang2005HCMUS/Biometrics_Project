@@ -3,11 +3,19 @@
 % Nội dung:
 %   1. Tóm tắt phương pháp bài báo Nes2Net / Nes2Net-X (tối đa nửa trang)
 %   2. Cách thực hiện (tự viết lại phần Nes2Net; dùng checkpoint tác giả đối chiếu)
-%   3. Phản hồi góp ý của TA ở Seminar 1 (nếu có, theo Mục 2 đề Seminar 2)
+%   3. Phản hồi góp ý của TA ở Seminar 1 (theo Mục 2 đề Seminar 2)
 % ==============================================================================
 
 \subsection{Tóm tắt phương pháp và cách thực hiện}
-% TODO(HM1): Tóm tắt ngắn gọn (<= 0.5 trang) phương pháp Nes2Net và Nes2Net-X
-% gồm SSL front-end WavLM + SEA [chen2022wavlm], kiến trúc lồng nhau Nes2Net
-% [liu2025nes2net, gao2021res2net] và bài toán chống giả mạo giọng hát/giọng nói.
-\textit{[HM1 điền: Tóm tắt phương pháp Nes2Net/Nes2Net-X~\cite{liu2025nes2net} (tối đa nửa trang), lý do chọn tự cài đặt lại phần back-end Nes2Net kết hợp đối chiếu checkpoint tác giả, và phản hồi các góp ý của TA từ Seminar 1 (nếu có).]}
+
+\textbf{Tóm tắt phương pháp:} Hệ thống chống giả mạo giọng hát~\cite{gonzalez2008voice, zang2024ctrsvdd} trong bài báo~\cite{liu2025nes2net} gồm ba khối nối tiếp: mô hình nền tảng tự giám sát (SSL) \textbf{WavLM Large}~\cite{chen2022wavlm}, tầng gộp đặc trưng \textbf{SEA}~\cite{guragain2024svdd} và bộ phân loại back-end \textbf{Nes2Net / Nes2Net-X}. Đầu vào âm thanh thô $16\text{ kHz}$ đi qua WavLM tạo $25$ tầng ẩn kích thước $(B, T, N)$ với $N = 1024$; tầng SEA tổng hợp thành ma trận $(B, T, 1024)$ rồi đảo trục sang $(B, 1024, T)$. Ở các mô hình truyền thống (ResNet, Res2Net~\cite{gao2021res2net}, ECAPA-TDNN, AASIST~\cite{jung2022aasist}), một tầng giảm chiều tuyến tính (DR, $1024 \to 128$) thường được đặt trước bộ phân loại nhưng lại chiếm $21\%$--$29\%$ tham số và $33\%$--$40\%$ MMACs (trừ AASIST là $4\%$ do tổng chi phí rất lớn), đồng thời gây mất mát thông tin (Bảng~I trong~\cite{liu2025nes2net}).
+
+\textbf{Nes2Net} loại bỏ hoàn toàn tầng DR và xử lý trực tiếp $N = 1024$ kênh bằng cấu trúc lồng hai cấp:
+\begin{itemize}[leftmargin=1.4em, topsep=1pt, itemsep=1.5pt]
+  \item \textbf{Outer Layer:} Chia đều $1024$ kênh thành $s_1 = 8$ nhóm (mỗi nhóm $C = 128$ kênh). Một nhóm đi thẳng qua nhánh tắt; $7$ nhóm còn lại đi tuần tự qua $7$ khối \textit{Nested Layer} (\texttt{Bottle2neck}) theo cơ chế cộng dồn phân cấp, rồi ghép lại thành $(B, 1024, T)$, qua gộp thời gian (\texttt{mean} hoặc \texttt{ASTP}) và tầng tuyến tính \texttt{FC} xuất logit nhị phân.
+  \item \textbf{Nested Layer -- Nes2Net và Nes2Net-X:} Trong từng khối \texttt{Bottle2neck}, $128$ kênh tiếp tục được tách thành $s_2 = 8$ nhóm ($16$ kênh/nhóm) kèm khối chú ý kênh SE và kết nối dư. Bản \textbf{Nes2Net} cộng dồn nhánh liền kề qua \texttt{Conv1d}; bản \textbf{Nes2Net-X} thay phép cộng bằng nối kênh (\texttt{torch.cat}) qua \texttt{Conv2d} rồi trộn bằng tổng có trọng số học được (\textit{weighted sum}, WS). Trên CtrSVDD (giao thức chính), Nes2Net-X đạt \textbf{2,48\% (2,51\%)} EER với $511\text{k}$ tham số và $91{,}35$~MMACs --- giảm khoảng $87\%$ chi phí tính toán so với baseline AASIST ($707{,}65$~MMACs)~\cite{liu2025nes2net}.
+\end{itemize}
+
+\textbf{Cách thực hiện:} Nhóm \textbf{tự cài đặt lại toàn bộ mô-đun back-end} trong \texttt{src/stage4\_model/} theo mẫu kiến trúc mô-đun \texttt{ABC}/Factory (\texttt{SqueezeExcitation1D}, \texttt{AttentiveStatisticsPooling}, \texttt{Nes2NetBottle2neck}, \texttt{Nes2NetXBottle2neck}, ba biến thể \texttt{Nes2NetBackend}, \texttt{Nes2NetXBackend}, \texttt{Nes2NetXSeLUBackend} và wrapper \texttt{WavLMNes2NetModel}). Tên thuộc tính có trọng số được giữ khớp tuyệt đối với mã gốc \texttt{Liu-Tianchi/Nes2Net} để có thể nạp trực tiếp checkpoint chính thức của tác giả ở chế độ \texttt{strict=True}. Đối chiếu số học trên cả $6$ tổ hợp ($3$ biến thể $\times$ \{\texttt{mean}, \texttt{ASTP}\}) đều khớp hoàn toàn khóa \texttt{state\_dict} và đạt sai lệch cực đại \texttt{max\_diff = 0.00e+00}.
+
+\textbf{Phản hồi góp ý từ Seminar 1:} Theo định hướng hoàn thiện thực nghiệm, nhóm đã (i)~chốt phạm vi tái lập cốt lõi tập trung vào bộ dữ liệu CtrSVDD thay vì trải rộng cả $5$ bộ dữ liệu trong bài báo; (ii)~tách bạch minh bạch phần mã nguồn tự cài đặt với phần sử dụng checkpoint công bố của tác giả để đối chiếu (kèm bộ unit test và GitHub Actions CI tự động trên CPU); và (iii)~chuyển hóa hai hạn chế đã nêu ở Seminar 1 thành kế hoạch kiểm chứng định lượng cụ thể ở Mục~3 (cắt tỉa tầng Transformer của WavLM và phân tích lỗi sâu trên tấn công khó \texttt{A12}).
