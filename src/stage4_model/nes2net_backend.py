@@ -157,7 +157,7 @@ class AttentiveStatisticsPooling(ASTP):
     """Cài đặt thật của Attentive Statistics Pooling (ECAPA-TDNN / Nes2Net).
 
     Tính trung bình và độ lệch chuẩn có trọng số chú ý theo trục thời gian `T`,
-    sau đó nối `[mean, std]` theo chiều kênh `(B, C, T) -> (B, 2*C)`.
+    sau đó nối `[mean, std]` theo chiều kênh `(B, C, T) -> (B, 2*C)`. . 
     """
 
     def __init__(
