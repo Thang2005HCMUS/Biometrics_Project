@@ -28,11 +28,17 @@
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm} Y@{}}
 \toprule
-\textbf{Tên công cụ AI} & \textbf{Mục đích và phạm vi sử dụng} \\
+\textbf{Tên công cụ AI} & \textbf{Mục đích, phạm vi sử dụng và vai trò kiểm soát của sinh viên} \\
 \midrule
-\textit{[Cập nhật tên công cụ]} & \textit{[Ghi rõ mục đích: hỗ trợ gỡ lỗi, viết mã phụ trợ/unit test, dựng khung LaTeX, rà soát diễn đạt học thuật...]} \\
+Google Antigravity \newline (Gemini) \newline \textit{Phân tích tài liệu} & \textbf{Hỗ trợ đọc hiểu bài báo \& mã nguồn gốc:} giải thích luồng xử lý và cấu trúc lớp của \texttt{Nes2Net}/\texttt{Nes2Net-X}, Sinh viên sử dụng AI đọc code và đối chiếu với paper để hiểu kiến trúc, đồng thời bảo AI trình bày lại , sinh viên quy định cách trình bày và bảo AI tuân thủ, ghi lại ở file \texttt{structure.md} \\
+\midrule
+Google Antigravity \newline (Gemini) \newline \textit{Kiến trúc \& đặc tả} & \textbf{Sinh khung dự án \& tài liệu \texttt{.md}:} Sau khi đã hiểu , sinh viên cùng AI phối hợp để phân tích pipeline trong quy trình train, eval, infer gồm những stage nào, sau đó yêu cầu AI trình bày lại, sinh viên quy định cách trình bày và bảo AI tuân thủ, ghi lại ở  \texttt{pipeline.md}, sau đó thiết kế các abstract class và interface làm chuẩn và nhờ AI triển khai , kết quả ở \texttt{source\_structure.md}, sau đó trình bày hướng dẫn cho AI (mỗi class mới ở stage phải kế thừa 1 lớp abs dc quy định sẵn, phải triển khai theo interface nào đó, phải nhận vào 1 input có cấu trúc dc quy định và trả về output có cấu trúc được quy định, đồng thời yêu cầu mỗi 1 bản triển khai phải có 1 test case tương ứng để đảm bảo ghép nối pipeline thuận lợi, chạy được) để sau này nó áp dụng, để mọi thành viên trong nhóm đều có thể dễ dàng sử dụng , được trình bày trong \texttt{SKILL.md}. \\
+\midrule
+Google Antigravity \newline (Gemini) \newline \textit{Mã nguồn \& kiểm thử} & \textbf{Hỗ trợ sinh mã, kiểm thử, CI/CD \& notebook:} triển khai theo đặc tả và khuôn mẫu có sẵn dựa trên \texttt{SKILL.md}, viết unit/smoke test theo yêu cầu (mỗi stage 1 tệp, mỗi lớp 1 \texttt{TestCase}, kiểm thử W\&B offline không cần token); cấu hình GitHub Actions CI bản CPU (\texttt{ci.yml}, \texttt{requirements-ci.txt}); viết notebook Kaggle/ colab , viết các file ci/cd (.yml) để chạy kiểm thử tự động trên github action \textit{Sinh viên trực tiếp rà soát, phản biện, từ chối/điều chỉnh các đề xuất chưa phù hợp (như luồng huấn luyện, tham số CLI, nhật ký console) và kiểm chứng bằng \texttt{pytest}/CI.} \\
+\midrule
+Google Antigravity \newline (Gemini) \newline \textit{Trình bày báo cáo} & \textbf{Hỗ trợ soạn thảo LaTeX:} Sinh viên nhờ AI sinh khuôn mẫu báo cáo dựa trên yêu cầu của báo cáo Seminar 2, sau đó mỗi sinh viên trình bày báo cáo theo cách của mình, rồi đưa cho AI viết lại mà không làm thay đổi ý nghĩa, nhờ AI tạo bảng, chèn ảnh , chỉnh lại format  \\
 \bottomrule
 \end{tabularx}
 \caption{Các công cụ AI được sử dụng và phạm vi sử dụng trong Seminar 2.}
