@@ -1,23 +1,2 @@
-% Phần 2 - Đọc hiểu mã nguồn gốc: đánh giá và tính độ đo
-\subsection{Mô-đun đánh giá và tính độ đo}
-
-Bảng~\ref{tab:code_hm4} đối chiếu các thành phần đánh giá trong mã gốc với phần mô tả tương ứng của bài báo.
-
-\begin{table}[H]
-\centering
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}p{2.2cm} p{3.7cm} Y@{}}
-\toprule
-\textbf{Thành phần} & \textbf{File / Hàm mã gốc} & \textbf{Đối chiếu với bài báo~\cite{liu2025nes2net}} \\
-\midrule
-EER kiểm thử & \texttt{EER\_minDCF.py}: \texttt{calculate\_eer} & Mục~V, Bảng~III: \texttt{roc\_curve} (\texttt{pos\_label=1}), lấy $(\mathrm{FPR}+\mathrm{FNR})/2$ tại $\arg\min|\mathrm{FPR}-\mathrm{FNR}|$. \\
-minDCF & \texttt{EER\_minDCF.py}: \texttt{calculate\_mindcf} & $\min[p\mathrm{FPR}+(1-p)\mathrm{FNR}]$ ($p=0{,}5$, không dùng \texttt{cost\_fn}); bài báo chỉ báo cáo cho ASVspoof~5 (Bảng~VIII). \\
-Validation & \texttt{train.py}: \texttt{check\_condition}; \texttt{utils.py}: \texttt{compute\_eer} & Mục~IV-B: chỉ validation epoch~1 và 3 epoch quanh đáy LR (trước, tại, sau đáy) bằng NumPy. \\
-Lọc giao thức & \texttt{EER\_minDCF.py} (\texttt{DataFrame}) & Mục~IV-A, Bảng~III: loại \texttt{A14}~\cite{zang2024ctrsvdd}, tách có/không \texttt{acesinger}, báo cáo theo nguồn và \texttt{A09}--\texttt{A13}. \\
-\bottomrule
-\end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần đánh giá với bài báo.}
-\label{tab:code_hm4}
-\end{table}
-
-\textbf{Chi tiết cài đặt bài báo không nêu và lý do thiết kế:} Có hai hàm tính EER khác nhau: \texttt{EER\_minDCF.py} gọi \texttt{roc\_curve} (\texttt{drop\_intermediate=True}), còn \texttt{utils.py} giữ mọi ngưỡng nên lệch tới $0{,}009$ điểm~\% ($2{,}2064\%$ so với $2{,}1971\%$ trên Nes2Net-X seed~42 có ACESinger); theo nhóm, \texttt{drop\_intermediate=True} là mặc định của \texttt{sklearn} giúp lược điểm phẳng để đường ROC nhẹ hơn. Tương tự, theo nhóm, tác giả chỉ validate quanh đáy LR để tiết kiệm thời gian vì tập \texttt{dev} gồm $43.625$ file chạy từng file một (\texttt{batch\_size=1}). Ngoài ra, \texttt{calculate\_mindcf} bỏ qua tham số \texttt{cost\_fn} (không đổi kết quả vì mặc định bằng~1); thống kê từng nguồn vẫn giữ \texttt{A14} trước khi lọc ở tổng gộp; và \texttt{pd.merge} không cảnh báo khi thiếu mẫu.
+% Phần 2 - Chi tiết cài đặt bài báo không nêu: đánh giá và độ đo
+\textbf{Đánh giá và tính độ đo:} Có hai hàm tính EER khác nhau: \texttt{EER\_minDCF.py} gọi \texttt{roc\_curve} (\texttt{drop\_intermediate=True}), còn \texttt{utils.py} giữ mọi ngưỡng nên lệch tới $0{,}009$ điểm~\% ($2{,}2064\%$ so với $2{,}1971\%$ trên Nes2Net-X seed~42 có ACESinger); theo nhóm, \texttt{drop\_intermediate=True} là mặc định của \texttt{sklearn} giúp lược điểm phẳng để đường ROC nhẹ hơn. Tương tự, theo nhóm, tác giả chỉ validate quanh đáy LR để tiết kiệm thời gian vì tập \texttt{dev} gồm $43.625$ file chạy từng file một (\texttt{batch\_size=1}). Ngoài ra, \texttt{calculate\_mindcf} bỏ qua tham số \texttt{cost\_fn} (không đổi kết quả vì mặc định bằng~1); thống kê từng nguồn vẫn giữ \texttt{A14} trước khi lọc ở tổng gộp; và \texttt{pd.merge} không cảnh báo khi thiếu mẫu.
