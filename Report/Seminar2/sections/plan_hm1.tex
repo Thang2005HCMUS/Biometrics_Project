@@ -3,12 +3,12 @@
 % Nội dung: Hạn chế 1 - front-end quá nặng, hướng cải tiến thử cắt bớt tầng
 %           Transformer của WavLM (phát triển từ đề xuất Seminar 1).
 % ==============================================================================
-
 \subsection{Kiểm chứng hạn chế 1 và hướng cải tiến front-end (HM1)}
 
 \textbf{Hạn chế 1 (tiếp nối Seminar 1):} Mặc dù các back-end đề xuất cực kỳ gọn nhẹ ($511\text{k}$ tham số, $58{,}11$--$91{,}35$~MMACs; thời gian suy luận riêng back-end chỉ $4{,}9$--$9{,}2\text{ ms/batch}$ và chiếm $1{,}3$--$2{,}2\text{ GB}$ VRAM theo Bảng~XI trong~\cite{liu2025nes2net}), mô hình nền tảng \textbf{WavLM Large} ($\approx 316\text{M}$ tham số, $24$ tầng Transformer) lại chiếm hơn \textbf{$99{,}8\%$} tổng số tham số và chi phối phần lớn độ trễ cũng như bộ nhớ GPU khi triển khai thực tế. Mặt khác, các nghiên cứu phân tích theo tầng SSL~\cite{pan2024attentive, elkheir2025layerwise} cho thấy dấu vết âm học giả mạo thường tập trung ở các tầng thấp và tầng giữa, trong khi các tầng Transformer trên cùng thiên về thông tin ngữ nghĩa cấp cao nên có khả năng dư thừa cho bài toán chống giả mạo.
 
 \textbf{Kế hoạch thí nghiệm cắt tỉa tầng Transformer:} Nhóm thiết kế chuỗi thí nghiệm kiểm chứng trên tập CtrSVDD sử dụng cấu hình \texttt{WavLM + SEA + Nes2Net-X}:
+
 \begin{enumerate}[leftmargin=1.4em, topsep=2pt, itemsep=1.5pt]
   \item \textbf{Phân tích trọng số đóng góp theo tầng:} Trích xuất các vector trọng số học được từ tầng gộp SEA (\texttt{fc\_att\_merge}) trên các checkpoint công bố (seed~42, 420) qua tập \texttt{dev} để định lượng mức độ đóng góp của $25$ tầng ẩn.
   \item \textbf{Khảo sát cắt bớt tầng phía trên:} Giữ lại $K \in \{6, 12, 18, 24\}$ tầng Transformer đầu tiên (tương ứng $K + 1$ hidden states đưa vào tầng SEA và back-end \texttt{Nes2Net-X}), so sánh ở cả hai kịch bản: đóng băng front-end (\texttt{ssl\_freeze=True}) và tinh chỉnh nhẹ trên quy mô dữ liệu thu nhỏ.

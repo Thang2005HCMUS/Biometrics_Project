@@ -4,7 +4,7 @@
 % Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
 % ==============================================================================
 
-\subsection{Mô-đun huấn luyện và hàm mất mát (HM2)}
+\subsection{Mô-đun huấn luyện và hàm mất mát}
 
 Bảng~\ref{tab:code_hm2} đối chiếu thành phần huấn luyện, hàm mất mát và tiện ích trong \texttt{train.py} và \texttt{utils.py} của kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
 
@@ -21,7 +21,7 @@ Lịch validation \& checkpoint & \texttt{train.py}: \texttt{check\_condition(i,
 Tiện ích tái lập \& EER & \texttt{utils.py}: \texttt{set\_seed}, \texttt{seed\_worker}, \texttt{compute\_det\_curve}, \texttt{compute\_eer} & Mục~IV-B: đặt seed cố định cho \texttt{random}/\texttt{numpy}/\texttt{torch} và từng worker; tính EER trên tập \texttt{train}/\texttt{dev} bằng NumPy. \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần huấn luyện và hàm mất mát với bài báo (HM2).}
+\caption{Đối chiếu mã nguồn gốc phần huấn luyện và hàm mất mát với bài báo.}
 \label{tab:code_hm2}
 \end{table}
 

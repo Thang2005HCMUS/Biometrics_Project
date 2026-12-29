@@ -5,7 +5,7 @@
 % Bắt buộc gồm: (1) Đối chiếu mã - bài báo; (2) Chi tiết bài báo không nêu.
 % ==============================================================================
 
-\subsection{Mô-đun mô hình back-end (HM1)}
+\subsection{Mô-đun mô hình back-end}
 
 Bảng~\ref{tab:code_hm1} đối chiếu các thành phần back-end trong ba file mô hình của kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
 
@@ -22,7 +22,7 @@ Nested Layer (b) Nes2Net-X \& SeLU & \texttt{models/WavLM\_Nes2Net\_X.py}, \text
 Chú ý kênh \& Attentive Pooling & \texttt{models/WavLM\_Nes2Net*.py}: \texttt{SEModule}, \texttt{ASTP} & Mục~III-A.2 và Mục~IV-B: khối SE 1D đặt cuối mỗi \texttt{Bottle2neck} (tỷ lệ nén mặc định \texttt{SE\_ratio=1} trên CtrSVDD); \texttt{ASTP} nhân đôi chiều kênh $1024 \to 2048$ (tổng back-end: $775.089$ / $775.334$ tham số). \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần mô hình back-end với bài báo (HM1).}
+\caption{Đối chiếu mã nguồn gốc phần mô hình back-end với bài báo.}
 \label{tab:code_hm1}
 \end{table}
 

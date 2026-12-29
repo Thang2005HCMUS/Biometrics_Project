@@ -5,7 +5,7 @@
 % Ngân sách độ dài: ~0,4 trang để toàn Mục 2 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
-\subsection{Mô-đun trích xuất front-end và suy luận (HM5)}
+\subsection{Mô-đun trích xuất front-end và suy luận}
 
 Bảng~\ref{tab:code_hm5} đối chiếu các thành phần front-end và suy luận trong kho mã nguồn gốc \texttt{Liu-Tianchi/Nes2Net} với bài báo~\cite{liu2025nes2net}.
 
@@ -22,7 +22,7 @@ Kết nối trực tiếp sang back-end & \texttt{models/WavLM\_Nes2Net\_X.py}: 
 Suy luận và xuất điểm & \texttt{easy\_inference\_demo.py}, \texttt{eval.py}: \texttt{main}, \texttt{pad} & Hình~1 và Mục~IV-A/B: nạp checkpoint, chạy chế độ \texttt{eval()} với \texttt{torch.no\_grad()}, xuất điểm liên tục (\textit{Score}) cho từng file âm thanh. \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mã nguồn gốc phần front-end WavLM và suy luận với bài báo (HM5).}
+\caption{Đối chiếu mã nguồn gốc phần front-end WavLM và suy luận với bài báo.}
 \label{tab:code_hm5}
 \end{table}
 
@@ -30,5 +30,5 @@ Suy luận và xuất điểm & \texttt{easy\_inference\_demo.py}, \texttt{eval.
 \begin{itemize}[leftmargin=1.4em, topsep=2pt, itemsep=2pt]
   \item \textbf{Siêu tham số và phép tổng trong SEA:} Bài báo chỉ nêu tên SEA~\cite{guragain2024svdd} mà không ghi chi tiết cấu trúc. Mã gốc xếp 25 tầng ẩn của \texttt{wavlm\_large} trong S3PRL (1 tầng chiếu sau CNN và 24 tầng Transformer, bước nhảy 320 mẫu $\approx 20\text{ ms}$, có chuẩn hóa \texttt{layer\_norm} theo câu và đặt \texttt{feature\_grad\_mult = 0}, \texttt{layerdrop = 0}) thành tensor $(B, 25, T, 1024)$, nén qua \texttt{AdaptiveAvgPool2d(1)}, đi qua hai tầng tuyến tính không hệ số tự do ($25 \to 8 \to 25$, tỷ lệ nén $\lfloor 25/3 \rfloor = 8$) kèm \texttt{ReLU} và \texttt{Sigmoid}, sau đó nhân trọng số và \textbf{cộng tổng} (\texttt{torch.sum}) thay vì chuẩn hóa \texttt{softmax}. Thiết kế này cho phép nhiều tầng trung gian đồng thời giữ trọng số lớn thay vì triệt tiêu nhau.
   \item \textbf{Độ dài âm thanh khi suy luận (\texttt{full} so với \texttt{4s}):} Bài báo chỉ nêu cắt/lặp 4 giây ở giai đoạn huấn luyện (Mục~IV-B), không nêu độ dài khi suy luận trên CtrSVDD. Mã gốc (\texttt{eval.py}, \texttt{easy\_inference\_demo.py}) đọc âm thanh 16~kHz đơn kênh bằng \texttt{librosa.load} và mặc định \texttt{test\_mode='full'} (giữ nguyên toàn bộ độ dài, \texttt{batch\_size = 1}, không tăng cường dữ liệu) để tránh cắt mất đoạn chứa dấu vết giả mạo; chỉ lặp tuần hoàn hoặc cắt từ đầu về 64.000 mẫu khi bật \texttt{4s}.
-  \item \textbf{Điểm cần lưu ý và điều chỉnh khi tái lập:} Trong mã gốc, \texttt{SSLModel.forward} tự cắt \texttt{x[:, :, 0]} với đầu vào 3 chiều nhưng lại gọi \texttt{self.model.train()} khi thiết bị dữ liệu khác thiết bị mô hình (dễ bật nhầm dropout lúc đánh giá); hàm nạp checkpoint lọc khóa im lặng không báo khóa thiếu; và \texttt{eval.py} mở file điểm ở chế độ ghi nối (\texttt{"a"}) trong vòng lặp nên dễ tạo dòng trùng khi chạy lại. Trong bản cài đặt của nhóm (\texttt{ssl\_frontend.py}, \texttt{infer.py}), các điểm này được chuẩn hóa: xuất trực tiếp $(B, 1024, T)$, giữ nguyên trạng thái \texttt{eval()}, báo cáo rõ khóa khớp/thiếu và ghi đè sạch file điểm định dạng \texttt{<filename> <score>} (loại bỏ \texttt{NaN}/\texttt{Inf}) để giao thẳng cho HM4.
+  \item \textbf{Điểm cần lưu ý và điều chỉnh khi tái lập:} Trong mã gốc, \texttt{SSLModel.forward} tự cắt \texttt{x[:, :, 0]} với đầu vào 3 chiều nhưng lại gọi \texttt{self.model.train()} khi thiết bị dữ liệu khác thiết bị mô hình (dễ bật nhầm dropout lúc đánh giá); hàm nạp checkpoint lọc khóa im lặng không báo khóa thiếu; và \texttt{eval.py} mở file điểm ở chế độ ghi nối (\texttt{"a"}) trong vòng lặp nên dễ tạo dòng trùng khi chạy lại. Trong bản cài đặt của nhóm (\texttt{ssl\_frontend.py}, \texttt{infer.py}), các điểm này được chuẩn hóa: xuất trực tiếp $(B, 1024, T)$, giữ nguyên trạng thái \texttt{eval()}, báo cáo rõ khóa khớp/thiếu và ghi đè sạch file điểm định dạng \texttt{<filename> <score>} (loại bỏ \texttt{NaN}/\texttt{Inf}) để đưa trực tiếp vào mô-đun đánh giá (\texttt{evaluate.py}).
 \end{itemize}

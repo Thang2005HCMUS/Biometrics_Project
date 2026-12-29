@@ -3,7 +3,7 @@
 % Ngân sách độ dài: ~0,3 trang để toàn Mục 3 (5 HM) nằm gọn trong 1,5--2 trang.
 % ==============================================================================
 
-\subsection{Kế hoạch thí nghiệm cross-dataset trên In-the-Wild (HM3)}
+\subsection{Kế hoạch thí nghiệm cross-dataset trên In-the-Wild}
 
 Trong bài báo~\cite{liu2025nes2net} (Bảng~II, VII), tập \textbf{In-the-Wild}~\cite{muller2022inthewild} (31.779 mẫu tiếng nói tiếng Anh thu thập từ video/podcast thực tế trên Internet) chỉ được kiểm thử bởi mô hình huấn luyện cùng miền giọng nói trên ASVspoof~2019~LA (front-end wav2vec~2.0, đạt 5,80\% EER với Nes2Net và 5,52\% với Nes2Net-X). Ở giai đoạn đồ án cuối kỳ, nhóm sẽ thiết kế thí nghiệm đánh giá chéo (\textit{cross-dataset} / \textit{cross-domain}) bằng cách chạy trực tiếp các mô hình \textbf{WavLM + Nes2Net / Nes2Net-X huấn luyện trên miền giọng hát CtrSVDD} sang \textbf{In-the-Wild}, dùng suy luận nguyên độ dài (\texttt{mode="full"}, \texttt{batch\_size = 1}, đơn kênh $16\text{ kHz}$) để tránh cắt mất đoạn giả mạo cục bộ theo lưu ý tại Mục~V-D của~\cite{liu2025nes2net}. Nhóm sẽ báo cáo EER, minDCF, đường cong DET và mức suy giảm khi áp ngưỡng quyết định cố định từ tập \texttt{dev} của CtrSVDD so với EER nội tại trên In-the-Wild.
 

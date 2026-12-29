@@ -50,7 +50,8 @@
 % --- Trích dẫn IEEE (đánh số mục Tài liệu tham khảo như Seminar 1) ---
 \usepackage{cite}
 \usepackage[numbib,notlot,notlof,nottoc]{tocbibind}
-\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+% Đặt trong \AtBeginDocument để không bị gói vietnam ghi đè về "Tài liệu"
+\AtBeginDocument{\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}}
 
 % --- Liên kết & URL ---
 \usepackage[
