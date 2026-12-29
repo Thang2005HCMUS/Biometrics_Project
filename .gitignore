@@ -32,3 +32,4 @@ logs/
 kaggle.json
 *.key
 *.pem
+fix_synctex.py
