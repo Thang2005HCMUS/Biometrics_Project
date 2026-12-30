@@ -6,14 +6,40 @@
 
 ## 1. Mô tả ngắn và trích dẫn bài báo gốc
 
-*(HM1 phụ trách hoàn thiện phần mô tả chi tiết phương pháp và trích dẫn đầy đủ.)*
+### 1.1. Mô tả ngắn bài toán và phương pháp
 
-* **Bài báo gốc:** T. Liu, D.-T. Truong, R. K. Das, K. A. Lee, and H. Li, *"Nes2Net: A lightweight nested architecture for foundation model driven speech anti-spoofing,"* IEEE Transactions on Information Forensics and Security, vol. 20, pp. 12005–12018, 2025, doi: [10.1109/TIFS.2025.3626963](https://doi.org/10.1109/TIFS.2025.3626963) (arXiv: [2504.05657](https://arxiv.org/abs/2504.05657)).
-* **Kho mã nguồn gốc tham chiếu (Apache-2.0 License):**
-  * CtrSVDD & WavLM front-end: https://github.com/Liu-Tianchi/Nes2Net
-  * ASVspoof 2019/2021, ASVspoof 5, In-the-Wild: https://github.com/Liu-Tianchi/Nes2Net_ASVspoof_ITW
-* **Phân định mã tự viết và mã kế thừa:**
-  * Phần khung pipeline 6 stage, unit test, `WavLMSSLFrontend` (đảo trục đầu ra `(B, 1024, T)`, sửa lỗi bật `.train()` lúc eval, thêm fallback `torchaudio`), và mô-đun suy luận `src/stage4_model/infer.py` (ánh xạ khóa checkpoint minh bạch, ghi file điểm sạch chống trùng lặp) do nhóm tự xây dựng theo thiết kế của bài báo và đối chiếu mã gốc `Liu-Tianchi/Nes2Net` (`models/WavLM_Nes2Net_X.py`, `easy_inference_demo.py`, `eval.py`, Apache-2.0).
+* **Bài toán:** Phát hiện giọng hát giả mạo (*Singing Voice Deepfake Detection – SVDD*) trên bộ dữ liệu **CtrSVDD** (*SVDD Challenge 2024*), phân loại mẫu đầu vào thành giọng thật (*bona fide*, nhãn `1`) và giọng giả (*spoof / deepfake*, nhãn `0`).
+* **Kiến trúc `WavLM + Nes2Net / Nes2Net-X`:**
+  * **Front-end SSL (`WavLM-Large`):** trích xuất 25 tầng đặc trưng ẩn (`1024` kênh) và tổng hợp bằng cơ chế **SEA** (*Squeeze-and-Excitation Aggregation*; đồng thời hỗ trợ `WeightedSum` và `AttM`) tạo tensor `(B, 1024, T)`.
+  * **Back-end không dùng tầng giảm chiều (`DR-free Nested Res2Net-TDNN`):** chia trực tiếp `1024` kênh thành $s_1 = 8$ nhóm (`128` kênh/nhóm), cho đi nối tầng qua `7` khối lồng nhau `Bottle2neck` ($s_2 = 8$, tích hợp `SEModule`), gộp theo thời gian (`mean` hoặc `ASTP`) và xuất `1` logit qua tầng `Linear`:
+    * **`Nes2Net`:** cộng dồn nhánh liền kề + `Conv1d(kernel_size=3)` — **510.769** tham số (`mean`) / **775.089** tham số (`ASTP`).
+    * **`Nes2Net-X` & `Nes2Net-X-SeLU`:** nối kênh tích lũy (`torch.cat`) + `Conv2d(kernel_size=(3, 1))` + `weighted_sum` học được — **511.014** tham số (`mean`) / **775.334** tham số (`ASTP`).
+* **Huấn luyện & Đánh giá:** khi huấn luyện áp dụng **RawBoost** (`algo = 8`, cắt/lặp `4s` = `64.000` mẫu @ `16 kHz`), làm mượt nhãn `0.05 / 0.95`, hàm mất mát **Binary Focal Loss** (`gamma = 2.0`, `alpha = 0.25`), optimizer `AdamW` kết hợp lịch học `CosineAnnealingLR` (`T_max = 5`); khi đánh giá giữ nguyên độ dài gốc (`test_mode = "full"`, `batch_size = 1`) và đo bằng **EER**, **minDCF**, **TAR@FAR** cùng đường cong **DET**.
+
+### 1.2. Trích dẫn bài báo gốc và tài liệu nền tảng (chuẩn IEEE)
+
+* **[1] Nes2Net (bài báo chính):** T. Liu, D.-T. Truong, R. K. Das, K. A. Lee, and H. Li, *"Nes2Net: A lightweight nested architecture for foundation model driven speech anti-spoofing,"* *IEEE Transactions on Information Forensics and Security*, vol. 20, pp. 12005–12018, 2025, doi: [10.1109/TIFS.2025.3626963](https://doi.org/10.1109/TIFS.2025.3626963) (arXiv: [2504.05657](https://arxiv.org/abs/2504.05657)).
+* **[2] WavLM:** S. Chen *et al.*, *"WavLM: Large-scale self-supervised pre-training for full stack speech processing,"* *IEEE Journal of Selected Topics in Signal Processing*, vol. 16, no. 6, pp. 1505–1518, Oct. 2022.
+* **[3] CtrSVDD:** Y. Zang *et al.*, *"CtrSVDD: A benchmark dataset and baseline analysis for controlled singing voice deepfake detection,"* in *Proc. INTERSPEECH*, 2024, pp. 4783–4787.
+* **[4] RawBoost:** H. Tak, M. Todisco, X. Wang, J.-w. Jung, J. Yamagishi, and N. Evans, *"Automatic speaker verification spoofing and deepfake detection using wav2vec 2.0 and data augmentation,"* in *Proc. Odyssey Speaker and Language Recognition Workshop*, 2022, pp. 112–119.
+* **[5] Focal Loss:** T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Dollár, *"Focal loss for dense object detection,"* in *Proc. IEEE International Conference on Computer Vision (ICCV)*, 2017, pp. 2980–2988.
+
+### 1.3. Kho mã nguồn gốc tham chiếu (Apache-2.0 License)
+
+* CtrSVDD & WavLM front-end: https://github.com/Liu-Tianchi/Nes2Net
+* ASVspoof 2019/2021, ASVspoof 5, In-the-Wild: https://github.com/Liu-Tianchi/Nes2Net_ASVspoof_ITW
+
+### 1.4. Phân định mã tự viết và mã kế thừa
+
+* **Mã kế thừa / đối chiếu từ `Liu-Tianchi/Nes2Net` (Apache-2.0):** kiến trúc back-end (`models/WavLM_Nes2Net*.py`), tiền xử lý & tăng cường RawBoost (`datasetsrawboost_TC.py`, `RawBoost.py`), công thức Binary Focal Loss và lịch huấn luyện (`train.py`, `utils.py`), quy trình suy luận (`easy_inference_demo.py`, `eval.py`) và chỉ số EER/minDCF (`EER_minDCF.py`).
+* **Mã do nhóm tự thiết kế và cài đặt:**
+  * Khung pipeline 6 stage chuẩn `ABC`/Factory và cấu hình JSON tự chứa (`src/pipeline.py`, `config/*.json`, `main.py`).
+  * Hợp nhất 3 biến thể back-end gọn sạch và xử lý an toàn trường hợp `T = 1` trong `src/stage4_model/nes2net_backend.py` & `nes2net_model.py` (khớp mã gốc `max_diff = 0.00e+00`, nạp checkpoint `strict=True`).
+  * `WavLMSSLFrontend` (đảo trục `(B, 1024, T)`, sửa lỗi bật `.train()` lúc eval, shim `s3prl` / fallback `torchaudio`) và `src/stage4_model/infer.py` (ánh xạ khóa checkpoint minh bạch, ghi file điểm sạch chống trùng lặp).
+  * `BinaryFocalLossImpl` (`src/stage5_loss/focal_loss.py`), `Nes2NetTrainer` tích hợp `WandbLogger` (`src/train.py`, `src/wandb_logger.py`).
+  * Mô-đun đọc, lọc và kiểm tra dữ liệu CtrSVDD (`src/data/`).
+  * Mô-đun đánh giá bằng NumPy thuần, chọn ngưỡng trên `dev` và vẽ đường DET (`src/stage6_evaluation/`).
+  * Toàn bộ bộ kiểm thử unit/smoke (`tests/`), CI bản CPU (`.github/workflows/ci.yml`) và 5 notebook kiểm chứng (`notebooks/01_model.ipynb`–`05_demo.ipynb`).
 
 ---
 
@@ -281,8 +307,8 @@ python -m src.stage4_model.infer \
 
 *(HM4 tổng hợp trạng thái thực tế của toàn nhóm tính đến ngày 28/12/2026.)*
 
-* **[HM1 – Mô hình (`Đoàn Quang Thắng – 23122051`)]:** Đã hoàn thành khung modular 6 stage, GitHub Actions CI, các back-end tự cài đặt (`Nes2NetBackend`, `Nes2NetXBackend` đúng 511.014 tham số, `Nes2NetXSeLUBackend`), `WavLMNes2NetModel`, 3 file cấu hình (`config/nes2net.json`, `config/nes2net_x.json`, `config/nes2net_x_selu.json`), unit/smoke test và đủ 3 mục LaTeX (`setup_hm1.tex`, `code_hm1.tex`, `plan_hm1.tex`) trên nhánh `23122051-Dev`. *Việc còn lại:* bổ sung `notebooks/01_model.ipynb` (nếu dùng), hoàn thiện Mục 1 & Mục 7 trong `README.md`, rà soát `references.bib`.
-* **[HM2 – Huấn luyện (`Đoàn Hải Nam – 23122011`)]:** Đã hoàn thành `BinaryFocalLoss` thật (`src/stage5_loss/focal_loss.py`), vòng huấn luyện `src/train.py`, `src/wandb_logger.py`, cấu hình JSON, bộ kiểm thử (`tests/test_stage5_loss.py`, `tests/test_train_and_wandb.py`) và đủ 3 mục LaTeX (`setup_hm2.tex`, `code_hm2.tex`, `plan_hm2.tex`) trên nhánh `23122011-Dev` (đã gộp vào `23122051-Dev`). *Việc còn lại:* bổ sung `notebooks/02_train.ipynb` (nếu dùng), hoàn thiện Mục 2 & 5.1 trong `README.md` và xóa file nháp `test.txt` ở thư mục gốc.
+* **[HM1 – Mô hình (`Đoàn Quang Thắng – 23122051`)]:** Đã hoàn thành khung modular 6 stage, GitHub Actions CI, các back-end tự cài đặt (`Nes2NetBackend`, `Nes2NetXBackend` đúng 511.014 tham số, `Nes2NetXSeLUBackend`), `WavLMNes2NetModel`, 3 file cấu hình (`config/nes2net.json`, `config/nes2net_x.json`, `config/nes2net_x_selu.json`), unit/smoke test và đủ 3 mục LaTeX (`setup_hm1.tex`, `code_hm1.tex`, `plan_hm1.tex`) , file `notebooks/01_model.ipynb` trên nhánh `23122051-Dev`. *Việc còn lại:* hoàn thiện Mục 1 & Mục 7 trong `README.md`, rà soát `references.bib`.
+* **[HM2 – Huấn luyện (`Đoàn Hải Nam – 23122011`)]:** Đã hoàn thành `BinaryFocalLoss` thật (`src/stage5_loss/focal_loss.py`), vòng huấn luyện `src/train.py`, `src/wandb_logger.py`, cấu hình JSON, bộ kiểm thử (`tests/test_stage5_loss.py`, `tests/test_train_and_wandb.py`) và đủ 3 mục LaTeX (`setup_hm2.tex`, `code_hm2.tex`, `plan_hm2.tex`), file `notebooks/02_train.ipynb` trên nhánh `23122011-Dev`  *Việc còn lại:* hoàn thiện Mục 2 & 5.1 trong `README.md`.
 * **[HM3 – Dữ liệu (`Lê Thái Ngọc – 23122012`)]:** Đã hoàn thành toàn bộ hạng mục Seminar 2 và merge vào `main`: `LibrosaAudioReader`, `RawBoostPreprocessor` (`rawboost.py` tương thích NumPy 2.x), `src/data/` (`protocol.py`, `dataset.py`, `check_data.py`), `tests/test_data.py`, `notebooks/03_data.ipynb` (sinh tập mẫu nhỏ `ctrsvdd_mini_shared/` cho Kaggle Private Dataset), Mục 4 trong `README.md` và đủ 3 mục LaTeX (`setup_hm3.tex`, `code_hm3.tex`, `plan_hm3.tex`).
 * **[HM4 – Đánh giá (`Kpuih Thuing – 23122054`)]:** Đã hoàn thành toàn bộ hạng mục riêng Seminar 2 trên nhánh `23122054-hm4-eval`: `EERMinDCFMetrics` (NumPy thuần cho CI nhẹ), `src/stage6_evaluation/evaluate.py` (tái sử dụng `src/data/protocol.py` của HM3, chọn ngưỡng trên `dev` áp sang `test`, kiểm soát file điểm, vẽ DET trục probit), 19 unit test trong `tests/test_stage6_evaluation.py`, `notebooks/04_eval.ipynb` (đối chiếu khớp 6/6 mốc EER 4 chữ số thập phân với tác giả + tùy chọn chấm file điểm HM5), Mục 5.2 & Mục 6 `README.md`, đủ 3 mục LaTeX (`setup_hm4.tex`, `code_hm4.tex`, `plan_hm4.tex`). *Việc còn lại:* cùng cả nhóm chốt bảng Khai báo AI & tỷ lệ % thực tế trong `appendix.tex` trước khi nộp.
 * **[HM5 – Suy luận (`Nguyễn Tấn Tài – 23122050`)]:** Đã hoàn thành toàn bộ hạng mục Seminar 2: khung LaTeX Seminar 2 (`Report/Seminar2/`), cập nhật `requirements.txt`, cài đặt `WavLMSSLFrontend` (`SEA`/`WeightedSum`/`AttM` + shim tương thích `s3prl` trên PyTorch/torchaudio 2.11 + fallback `torchaudio`), mô-đun suy luận `src/stage4_model/infer.py`, bộ test đơn vị & tích hợp End-to-End HM5 ↔ `Nes2NetXBackend` (511.014 tham số) ↔ HM4 `evaluate.py` trong `tests/test_stage4_infer_hm5.py`, Mục 3 & 5.3 trong `README.md`, báo cáo `titlepage.tex`, `code_hm5.tex`, `plan_hm5.tex` (đã chỉnh tràn trang bìa, tiêu đề Tài liệu tham khảo và bỏ nhãn nội bộ trên nhánh `23122050-hm5-infer`), và kiểm chứng thành công `notebooks/05_demo.ipynb` trên Kaggle GPU Tesla T4. *Việc còn lại:* gộp bản định dạng mới trên `23122050-hm5-infer` với `23122051-Dev` vào `main` và xuất PDF cuối.
@@ -293,8 +319,6 @@ python -m src.stage4_model.infer \
 ---
 
 ## 7. Phân công thành viên
-
-*(HM1 phụ trách rà soát và cập nhật tỷ lệ thực tế trước khi nộp.)*
 
 | Thành viên | MSSV | Hạng mục | Nhánh Git | Review chéo | Tỷ lệ dự kiến |
 |---|---|---|---|---|---|
