@@ -45,29 +45,45 @@
 
 ## 2. Cấu trúc thư mục
 
-*(HM2 phụ trách rà soát và cập nhật chi tiết cấu trúc tổng thể; xem thêm tài liệu kiến trúc tại [source_structure.md](source_structure.md).)*
+Xem thêm đặc tả kiến trúc và hợp đồng dữ liệu tại [source_structure.md](source_structure.md), [pipeline.md](pipeline.md), [structure.md](structure.md) và quy ước phát triển tại [SKILL.md](SKILL.md).
 
 ```text
 Biometrics_Project/
-├── config/                    # Cấu hình JSON (default.json cho mock/CI, nes2net_x.json cho mô hình thật)
+├── .github/workflows/
+│   ├── ci.yml                               # CI/CD kiểm thử đơn vị & smoke test bản CPU
+│   └── latex-tinytex-synctex-seminar2.yml   # Biên dịch LaTeX báo cáo Seminar 2
+├── config/                    # Các file cấu hình JSON tự chứa cho từng biến thể
+│   ├── default.json           # Cấu hình mock nhẹ cho smoke test & CI
+│   ├── nes2net.json           # Cấu hình WavLM + Nes2Net
+│   ├── nes2net_x.json         # Cấu hình WavLM + Nes2Net-X (chính)
+│   └── nes2net_x_selu.json    # Cấu hình WavLM + Nes2Net-X-SeLU
 ├── docs/                      # Bài báo gốc và đề Seminar 1, Seminar 2, Đồ án cuối kỳ
-├── notebooks/                 # Notebook chạy thử trên Kaggle GPU (đã xóa output trước khi commit)
+├── notebooks/                 # Notebook kiểm chứng Kaggle/Colab (đã xóa output trước khi commit)
+│   ├── 01_model.ipynb         # [HM1] Đếm 511.014 tham số & đối chiếu 1-1 mã gốc tác giả
+│   ├── 02_train.ipynb         # [HM2] Chạy thử huấn luyện, focal loss, label smoothing & resume
 │   ├── 03_data.ipynb          # [HM3] Thống kê CtrSVDD và tạo tập mẫu nhỏ dùng chung
 │   ├── 04_eval.ipynb          # [HM4] Đối chiếu EER/minDCF và vẽ đường DET từ file điểm tác giả
 │   └── 05_demo.ipynb          # [HM5] Demo nạp checkpoint WavLM + Nes2Net-X và xuất file điểm cho HM4
 ├── Report/Seminar2/           # Mã nguồn LaTeX báo cáo Seminar 2 (khớp template Seminar 1)
 ├── src/
-│   ├── pipeline.py            # Kết nối tổng thể Stage 1 -> Stage 6
-│   ├── stage1_input/          # [HM3] Đọc & chuẩn hóa âm thanh 16 kHz mono
-│   ├── stage2_preprocess/     # [HM3] RawBoost & cắt/lặp 4s (train) / giữ nguyên độ dài (dev, test)
-│   ├── stage3_batching/       # [HM2/HM3] Gom batch & làm mượt nhãn (0.05 / 0.95)
-│   ├── stage4_model/          # [HM1 + HM5] WavLM + SEA (ssl_frontend.py), Nes2Net-X, suy luận (infer.py)
-│   ├── stage5_loss/           # [HM2] Binary Focal Loss (gamma=2, alpha=0.25)
-│   └── stage6_evaluation/     # [HM4] EER, minDCF, FAR/FRR, TAR@FAR, đường DET
-├── tests/                     # Unit test & smoke test chạy trên CPU (GitHub Actions CI)
-├── main.py                    # Entrypoint CLI (train / eval / infer)
+│   ├── data/                  # [HM3] Đọc/lọc nhãn CtrSVDD (protocol.py), dataset.py, check_data.py
+│   ├── pipeline.py            # Kết nối tổng thể Stage 1 -> Stage 6 (train / eval / infer)
+│   ├── train.py               # [HM2] Vòng lặp huấn luyện đầy đủ (AdamW, Cosine LR, resume, W&B)
+│   ├── wandb_logger.py        # [HM2] Tiện ích ghi log Weights & Biases (lazy import, tùy chọn)
+│   ├── stage1_input/          # [HM3] audio_reader.py: đọc & chuẩn hóa âm thanh 16 kHz mono
+│   ├── stage2_preprocess/     # [HM3] preprocessor.py, rawboost.py: RawBoost (algo=8) & cắt/lặp 4s
+│   ├── stage3_batching/       # [HM2/HM3] batch_collator.py: gom batch & label smoothing (0.05/0.95)
+│   ├── stage4_model/          # [HM1 + HM5] ssl_frontend.py, nes2net_backend.py, nes2net_model.py, infer.py
+│   ├── stage5_loss/           # [HM2] focal_loss.py: Binary Focal Loss (gamma=2.0, alpha=0.25)
+│   └── stage6_evaluation/     # [HM4] metrics.py (NumPy thuần), evaluate.py (EER, minDCF, TAR@FAR, DET)
+├── tests/                     # Bộ kiểm thử CPU (unit test từng stage, test_data, test_train_and_wandb, test_smoke)
+├── main.py                    # Entrypoint CLI thống nhất (train / --full_train / eval / infer)
 ├── requirements.txt           # Phụ thuộc đầy đủ (Train / Eval / Infer)
-└── requirements-ci.txt        # Phụ thuộc nhẹ bản CPU cho CI/CD và unit test cục bộ
+├── requirements-ci.txt        # Phụ thuộc nhẹ bản CPU cho CI/CD và unit test cục bộ
+├── structure.md               # Phân tích cấu trúc lớp từ mã nguồn gốc tác giả
+├── pipeline.md                # Đặc tả Input/Output (shape/dtype) qua từng stage
+├── source_structure.md        # Bản đồ kiến trúc mã nguồn mô-đun của nhóm
+└── SKILL.md                   # Quy ước thiết kế ABC/Factory, JSON và kiểm thử dùng chung
 ```
 
 ---
@@ -199,8 +215,65 @@ Upload thư mục `ctrsvdd_mini_shared/` thành **Kaggle Dataset ở chế độ
 
 ### 5.1. Huấn luyện và Random Seed *(HM2)*
 
-*(HM2 phụ trách hoàn thiện lệnh huấn luyện chi tiết. Random seed cố định ở Seminar 2 là `42`; dự kiến đồ án cuối kỳ chạy 3 seed `4`, `42`, `420`.)*
+* **Random Seed và tái lập:**
+  * Seminar 2 cố định `seed = 42` (`train.seed` trong `config/*.json`); dự kiến đồ án cuối kỳ chạy lặp với 3 seed `{4, 42, 420}` và báo cáo theo định dạng *tốt nhất (trung bình)*.
+  * Hàm `set_seed` và `seed_worker` trong `src/train.py` cố định đồng thời `random`, `numpy`, `torch`, CUDA và từng worker của `DataLoader`.
+* **Siêu tham số mặc định** (trong `config/nes2net.json`, `config/nes2net_x.json`, `config/nes2net_x_selu.json`): `BinaryFocalLoss` (`gamma = 2.0`, `alpha = 0.25`, `use_logits = true`), làm mượt nhãn `0.05 / 0.95`, `AdamW` (`lr = 1e-6`, `weight_decay = 1e-4`, `betas = (0.9, 0.999)`), `CosineAnnealingLR` (`T_max = 5`, `eta_min = 1e-9`), `ssl_freeze_epoch = -1` (fine-tune toàn bộ WavLM từ epoch 1).
 
+#### a) Huấn luyện đầy đủ trên CtrSVDD (tùy chọn ghi log Weights & Biases)
+
+```bash
+# Chạy qua entrypoint chung main.py (hoặc tương đương: python -m src.train)
+python main.py \
+  --config config/nes2net_x.json \
+  --mode train \
+  --full_train \
+  --base_dir /path/to/SVDD2024 \
+  --epochs 75 \
+  --device cuda \
+  --wandb \
+  --wandb_mode online \
+  --wandb_project Nes2Net-CtrSVDD \
+  --wandb_name nes2net_x_seed42
+```
+
+*(Nếu không dùng W&B, bỏ 4 cờ `--wandb*`; có thể đổi `--wandb_mode` sang `offline` hoặc `disabled`. Lưu ý trên Kaggle GPU T4 15 GB nên chỉnh giảm `batching.train_batch_size` trong file cấu hình JSON khi tự huấn luyện để tránh tràn VRAM.)*
+
+#### b) Tiếp tục huấn luyện từ checkpoint (Resume)
+
+```bash
+python main.py \
+  --config config/nes2net_x.json \
+  --mode train \
+  --full_train \
+  --base_dir /path/to/SVDD2024 \
+  --epochs 75 \
+  --device cuda \
+  --resume logs/<run_name>/checkpoints/newest_checkpoint_for_resume.pth
+```
+
+`newest_checkpoint_for_resume.pth` lưu cuối mỗi epoch (gồm `model_state_dict`, `optimizer_state_dict`, `scheduler_state_dict`, `epoch`, `global_step`, `best_val_eer`). Mỗi khi `val_eer` cải thiện, mô hình tốt nhất được lưu tại `logs/<run_name>/checkpoints/best_model.pt`.
+
+#### c) Chạy thử nhanh (Debug / Smoke test trên CPU) & kiểm thử đơn vị HM2
+
+```bash
+# Chế độ debug: tối đa 2 step/epoch, validate mỗi epoch, backbone SSL giả lập nhẹ
+python -m src.train \
+  --config config/nes2net_x.json \
+  --base_dir /path/to/ctrsvdd_mini_shared \
+  --epochs 2 \
+  --device cpu \
+  --dummy_ssl_backbone \
+  --debug
+
+# Smoke test nhanh với cấu hình mock (không cần dữ liệu thật)
+python main.py --config config/default.json --mode train
+
+# Unit test HM2 (offline, không yêu cầu token W&B)
+pytest -v tests/test_stage5_loss.py tests/test_train_and_wandb.py
+```
+
+* **Notebook chạy thử trên Kaggle / Colab:** mở [notebooks/02_train.ipynb](notebooks/02_train.ipynb) để kiểm tra đơn vị (`set_seed`, label smoothing `0.05/0.95`, `BinaryFocalLoss`, `CosineAnnealingLR`), chạy huấn luyện mẫu nhỏ qua `!python main.py --mode train --full_train`, xác minh nạp lại `best_model.pt` (`strict=True`) và kiểm chứng resume checkpoint.
 ### 5.2. Đánh giá *(HM4)*
 
 #### a) Đánh giá đầy đủ trên CtrSVDD có hiệu chuẩn ngưỡng trên phần `dev` sẵn có từ Zenodo *(khuyên dùng cho đồ án)*
